@@ -1,0 +1,48 @@
+// Contrat gRPC entre attempt-service (client) et quiz-service (serveur).
+// Pourquoi gRPC ici : appel INTERNE entre services, fréquent (chaque correction), contrat typé et compilé,
+// et les bonnes réponses ne transitent jamais par le navigateur ni par la gateway.
+syntax = "proto3";
+
+package revisia.quiz;
+
+option java_multiple_files = true;
+option java_package = "dev.revisia.grpc.quiz";
+
+service QuizAnswerKeyService {
+  // Corrigé complet d'un quiz publié (bonnes réponses + énoncés pour le détail du résultat).
+  rpc GetAnswerKey (AnswerKeyRequest) returns (AnswerKey);
+  // Ids des quiz publiés (utilisé par les données de test d'attempt-service).
+  rpc ListPublishedQuizzes (ListPublishedRequest) returns (PublishedQuizList);
+}
+
+message AnswerKeyRequest {
+  int64 quiz_id = 1;
+}
+
+message AnswerKey {
+  int64 quiz_id = 1;
+  string title = 2;
+  int64 teacher_id = 3;
+  bool published = 4;
+  repeated QuestionKey questions = 5;
+}
+
+message QuestionKey {
+  int64 question_id = 1;
+  string statement = 2;
+  string explanation = 3;
+  int64 correct_choice_id = 4;
+  repeated ChoiceInfo choices = 5;
+}
+
+message ChoiceInfo {
+  int64 choice_id = 1;
+  string text = 2;
+}
+
+message ListPublishedRequest {
+}
+
+message PublishedQuizList {
+  repeated int64 quiz_ids = 1;
+}

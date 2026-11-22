@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          # Filtres appliqués à TOUTES les routes.
+          default-filters:
+            # Sécurité : un client ne doit jamais pouvoir se faire passer pour un autre utilisateur
+            # en envoyant lui-même ces en-têtes. On les supprime ; seule la gateway les ajoute
+            # (après vérification du JWT : security/JwtAuthenticationFilter).
+            - RemoveRequestHeader=X-User-Id
+            - RemoveRequestHeader=X-User-Role
+            - RemoveRequestHeader=X-User-Name
+
+          # CORS : autorise le frontend Angular en dev. Géré ici, une seule fois, et pas dans chaque service.
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowed-origins: ${FRONTEND_URL:http://localhost:4200}
+                allowed-methods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+                allowed-headers: "*"
+                allow-credentials: true
+                max-age: 3600
+
+          # Routage. "lb://nom" = le nom enregistré dans Eureka ; la gateway choisit une instance.
+          # Le flux SSE (text/event-stream) passe sans configuration : Netty transmet les octets
+          # dès qu'ils arrivent, sans attendre la fin de la réponse.
+          routes:
+            - id: user-service
+              uri: lb://user-service
+              predicates:
+                - Path=/api/auth/**,/api/users/**,/api/media/avatars/**
+
+            - id: course-service
+              uri: lb://course-service
+              predicates:
+                - Path=/api/courses/**,/api/media/covers/**
+
+            - id: quiz-service
+              uri: lb://quiz-service
+              predicates:
+                - Path=/graphql,/api/quizzes/**,/api/media/questions/**
+
+            - id: ai-service
+              uri: lb://ai-service
+              predicates:
+                - Path=/api/ai/**
+
+            - id: attempt-service
+              uri: lb://attempt-service
+              predicates:
+                - Path=/api/attempts/**,/api/stats/**

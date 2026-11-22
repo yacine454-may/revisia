@@ -1,0 +1,123 @@
+﻿<#
+  Lance toute l'application RévisIA sur la machine (sans Docker).
+
+    .\scripts\start-all.ps1            compile si besoin, puis démarre tout
+    .\scripts\start-all.ps1 -Build     recompile le backend avant de démarrer
+    .\scripts\start-all.ps1 -Reset     efface les données (bases H2 + fichiers) => données de test neuves
+    .\scripts\start-all.ps1 -Mock      force l'IA hors ligne (sinon automatique si OPENAI_API_KEY est vide)
+    .\scripts\start-all.ps1 -BackendOnly   démarre seulement le backend (pas le frontend Angular)
+
+  Ordre : config-server -> discovery-server -> services métier -> api-gateway -> frontend Angular.
+  Journaux : %USERPROFILE%\.revisia\logs\<service>.log      Arrêt : .\scripts\stop-all.ps1
+#>
+param([switch]$Build, [switch]$Reset, [switch]$Mock, [switch]$BackendOnly)
+
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$backend = Join-Path $root "backend"
+$dataDir = Join-Path $env:USERPROFILE ".revisia"
+$logDir = Join-Path $dataDir "logs"
+
+# --- Java 21 ---
+$java = $null
+if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\java.exe")) { $java = "$env:JAVA_HOME\bin\java.exe" }
+if (-not $java -or -not ((& $java -version 2>&1 | Out-String) -match '"2[1-9]')) {
+    $jdk = Get-ChildItem "C:\Program Files\Eclipse Adoptium", "C:\Program Files\Java", "C:\Program Files\Microsoft" -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match "jdk-2[1-9]" } | Sort-Object Name -Descending | Select-Object -First 1
+    if (-not $jdk) { throw "JDK 21 introuvable. Installez-le : winget install EclipseAdoptium.Temurin.21.JDK" }
+    $env:JAVA_HOME = $jdk.FullName
+    $java = "$env:JAVA_HOME\bin\java.exe"
+}
+Write-Host "Java : $java" -ForegroundColor DarkGray
+
+# --- Variables du fichier .env (clé OpenAI...) ---
+$envFile = Join-Path $root ".env"
+if (Test-Path $envFile) {
+    Get-Content $envFile | Where-Object { $_ -match '^\s*([A-Z_]+)\s*=\s*(.*)$' } | ForEach-Object {
+        if ($Matches[2]) { Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2].Trim() }
+    }
+}
+$aiArgs = @()
+if ($Mock -or -not $env:OPENAI_API_KEY) {
+    $aiArgs = @("--spring.profiles.active=mock")
+    Write-Host "IA : mode HORS LIGNE (profil mock). Pour OpenAI, mettez OPENAI_API_KEY dans .env" -ForegroundColor Yellow
+} else {
+    Write-Host "IA : OpenAI ($(if ($env:OPENAI_MODEL) { $env:OPENAI_MODEL } else { 'gpt-4o-mini' }))" -ForegroundColor Green
+}
+
+# --- Données ---
+if ($Reset -and (Test-Path $dataDir)) {
+    & "$PSScriptRoot\stop-all.ps1"
+    # Windows libère les fichiers quelques instants après l'arrêt des processus : on réessaie.
+    for ($i = 0; $i -lt 20 -and (Test-Path $dataDir); $i++) {
+        try { Remove-Item -Recurse -Force $dataDir -ErrorAction Stop } catch { Start-Sleep -Milliseconds 500 }
+    }
+    if (Test-Path $dataDir) { throw "Impossible d'effacer $dataDir (fichier encore utilisé)" }
+    Write-Host "Données effacées : les données de test seront recréées." -ForegroundColor Yellow
+}
+New-Item -ItemType Directory -Force (Join-Path $dataDir "db"), (Join-Path $dataDir "storage"), $logDir | Out-Null
+
+# --- Compilation ---
+$jars = Get-ChildItem "$backend\*\target\*-1.0.0.jar" -ErrorAction SilentlyContinue
+if ($Build -or $jars.Count -lt 8) {
+    Write-Host "Compilation du backend (mvnw package)..." -ForegroundColor Cyan
+    Push-Location $backend
+    & .\mvnw.cmd -B -q package -DskipTests
+    if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Échec de la compilation" }
+    Pop-Location
+}
+
+function Start-Service2([string]$name, [int]$port, [string[]]$extra = @()) {
+    $jar = "$backend\$name\target\$name-1.0.0.jar"
+    $args2 = @("-jar", "`"$jar`"") + $extra
+    if ($name -eq "config-server") {
+        $args2 += "--spring.cloud.config.server.native.search-locations=file:///$($root -replace '\\','/')/config-repo/"
+    }
+    Start-Process -FilePath $java -ArgumentList $args2 -WorkingDirectory $backend -WindowStyle Hidden `
+        -RedirectStandardOutput "$logDir\$name.log" -RedirectStandardError "$logDir\$name.err.log" | Out-Null
+    Write-Host ("  {0,-18} :{1}" -f $name, $port)
+}
+
+function Wait-Port([int]$port, [int]$seconds = 120) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    while ((Get-Date) -lt $deadline) {
+        if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) { return }
+        Start-Sleep -Milliseconds 500
+    }
+    throw "Le port $port ne répond pas : voir $logDir"
+}
+
+Write-Host "Démarrage des services techniques..." -ForegroundColor Cyan
+Start-Service2 "config-server" 8888;    Wait-Port 8888
+Start-Service2 "discovery-server" 8761; Wait-Port 8761
+
+Write-Host "Démarrage des services métier..." -ForegroundColor Cyan
+Start-Service2 "user-service" 8081
+Start-Service2 "course-service" 8082
+Start-Service2 "quiz-service" 8083
+Start-Service2 "ai-service" 8084 $aiArgs
+Start-Service2 "attempt-service" 8085
+Start-Service2 "api-gateway" 8080
+foreach ($p in 8081, 8082, 8083, 8084, 8085, 8080) { Wait-Port $p 180 }
+
+# --- Frontend ---
+$front = Join-Path $root "frontend"
+if ($BackendOnly) {
+    Write-Host "  frontend           (non démarré : -BackendOnly)" -ForegroundColor DarkGray
+} elseif (Test-Path (Join-Path $front "package.json")) {
+    if (-not (Test-Path (Join-Path $front "node_modules"))) {
+        Write-Host "Installation des dépendances du frontend (npm install)..." -ForegroundColor Cyan
+        Push-Location $front; npm install --no-audit --no-fund; Pop-Location
+    }
+    Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "npm start > `"$logDir\frontend.log`" 2>&1" `
+        -WorkingDirectory $front -WindowStyle Hidden | Out-Null
+    Write-Host "  frontend           :4200"
+}
+
+Write-Host ""
+Write-Host "RévisIA démarre (les services s'enregistrent dans Eureka ~10 s)." -ForegroundColor Green
+if (-not $BackendOnly) { Write-Host "  Application   http://localhost:4200" }
+Write-Host "  API gateway   http://localhost:8080"
+Write-Host "  Eureka        http://localhost:8761"
+Write-Host "  GraphiQL      http://localhost:8083/graphiql"
+Write-Host "  Comptes démo  prof1@revisia.dev / revisia123   (étudiants : voir README)"

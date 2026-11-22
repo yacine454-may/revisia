@@ -1,0 +1,20 @@
+# Le serveur Eureka n'utilise pas le config-server : il doit pouvoir démarrer seul, en premier
+# (avec le config-server), car tous les autres services en dépendent.
+server:
+  port: 8761
+
+spring:
+  application:
+    name: discovery-server
+
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    # Ce serveur est l'annuaire lui-même : il ne s'enregistre pas et ne lit pas d'autre annuaire.
+    register-with-eureka: false
+    fetch-registry: false
+  server:
+    # En dev, on désactive le "mode auto-préservation" pour que les services arrêtés
+    # disparaissent rapidement du tableau de bord.
+    enable-self-preservation: false

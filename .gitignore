@@ -1,0 +1,23 @@
+# Java / Maven
+target/
+*.class
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# Fichiers déposés (PDF, images) : stockage local, jamais versionné
+storage/
+
+# Frontend
+node_modules/
+dist/
+.angular/
+
+# Secrets locaux éventuels
+.env

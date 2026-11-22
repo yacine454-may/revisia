@@ -1,0 +1,47 @@
+package dev.revisia.quiz.service;
+
+import dev.revisia.common.error.ApiException;
+import dev.revisia.quiz.domain.Choice;
+import dev.revisia.quiz.dto.QuizInputs.ChoiceInput;
+import dev.revisia.quiz.dto.QuizInputs.QuestionInput;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Règles de validité d'une question (QCM à une seule bonne réponse). Testées dans QuestionRulesTest. */
+public final class QuestionRules {
+
+    public static final int MIN_CHOICES = 2;
+    public static final int MAX_CHOICES = 6;
+
+    private QuestionRules() {
+    }
+
+    public static void validate(QuestionInput input) {
+        if (input == null || input.statement() == null || input.statement().isBlank()) {
+            throw ApiException.badRequest("L'énoncé de la question est obligatoire.");
+        }
+        List<ChoiceInput> choices = input.choices();
+        if (choices == null || choices.size() < MIN_CHOICES || choices.size() > MAX_CHOICES) {
+            throw ApiException.badRequest("Une question doit avoir entre " + MIN_CHOICES + " et " + MAX_CHOICES + " réponses.");
+        }
+        Set<String> seen = new HashSet<>();
+        for (ChoiceInput c : choices) {
+            if (c == null || c.text() == null || c.text().isBlank()) {
+                throw ApiException.badRequest("Une réponse ne peut pas être vide.");
+            }
+            if (!seen.add(c.text().strip().toLowerCase())) {
+                throw ApiException.badRequest("Deux réponses sont identiques : « " + c.text().strip() + " ».");
+            }
+        }
+        long correct = choices.stream().filter(ChoiceInput::correct).count();
+        if (correct != 1) {
+            throw ApiException.badRequest("Il faut exactement une bonne réponse (actuellement : " + correct + ").");
+        }
+    }
+
+    public static List<Choice> toChoices(QuestionInput input) {
+        return input.choices().stream().map(c -> new Choice(c.text().strip(), c.correct())).toList();
+    }
+}

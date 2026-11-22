@@ -1,0 +1,22 @@
+server:
+  port: 8888
+
+spring:
+  application:
+    name: config-server
+  # Profil "native" : la configuration est lue dans un dossier local (pas de dépôt Git distant).
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          # Chemin du dossier config-repo. Par défaut, relatif au dossier backend/config-server
+          # (là où on lance "mvnw spring-boot:run"). Surchargable par variable d'environnement.
+          search-locations: ${CONFIG_REPO_PATH:file:../../config-repo/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

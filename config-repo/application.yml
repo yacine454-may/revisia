@@ -1,0 +1,47 @@
+# Configuration COMMUNE à tous les services clients du config-server.
+# Chaque service a en plus son propre fichier <nom-du-service>.yml (prioritaire sur celui-ci).
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+    # Dev : les services se découvrent en ~5 s au lieu de ~30 s après un (re)démarrage.
+    registry-fetch-interval-seconds: 5
+  instance:
+    # En dev, tout tourne sur la même machine : on s'enregistre sous "localhost"
+    # (évite les mauvaises IP choisies quand Docker/WSL créent des cartes réseau virtuelles).
+    hostname: localhost
+    prefer-ip-address: false
+    lease-renewal-interval-in-seconds: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# Base de données : H2 en mode FICHIER (base Java embarquée, aucune installation).
+# Une base par service : l'URL (jdbc:h2:file:...) est dans chaque <service>.yml.
+spring:
+  datasource:
+    username: sa
+    password: ""
+  h2:
+    console:
+      # Console web pour voir les tables : http://localhost:<port du service>/h2-console
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Dev : Hibernate crée/met à jour les tables à partir des entités.
+      ddl-auto: update
+
+revisia:
+  # Secret HMAC partagé : user-service SIGNE les JWT, la gateway les VÉRIFIE. (>= 32 caractères)
+  jwt:
+    secret: ${JWT_SECRET:revisia-dev-secret-a-changer-en-production-0123456789}
+    validity-hours: 8
+  # Dossier des données locales (bases H2 + fichiers déposés). Hors du dépôt Git.
+  data-dir: ${REVISIA_DATA_DIR:${user.home}/.revisia}
+  storage:
+    root: ${revisia.data-dir}/storage

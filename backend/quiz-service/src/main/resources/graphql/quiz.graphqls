@@ -1,0 +1,75 @@
+# Schéma GraphQL de quiz-service : relecture des brouillons par l'enseignant.
+# Testable dans le navigateur : http://localhost:8083/graphiql (en-têtes X-User-Id: 1, X-User-Role: TEACHER).
+
+type Query {
+    "Quiz complet avec les bonnes réponses (enseignant propriétaire uniquement)."
+    quiz(id: ID!): Quiz!
+    "Quiz de l'enseignant connecté, tous statuts."
+    myQuizzes: [QuizSummary!]!
+}
+
+type Mutation {
+    updateQuestion(id: ID!, input: QuestionInput!): Question!
+    addQuestion(quizId: ID!, input: QuestionInput!): Question!
+    deleteQuestion(id: ID!): Boolean!
+    renameQuiz(id: ID!, title: String!): Quiz!
+}
+
+enum QuizStatus { GENERATING DRAFT PUBLISHED FAILED }
+enum Difficulty { EASY MEDIUM HARD }
+enum QuestionType { SINGLE_CHOICE }
+
+type Quiz {
+    id: ID!
+    courseId: ID!
+    title: String!
+    difficulty: Difficulty!
+    status: QuizStatus!
+    failureReason: String
+    requestedCount: Int!
+    createdAt: String!
+    publishedAt: String
+    questions: [Question!]!
+}
+
+type QuizSummary {
+    id: ID!
+    courseId: ID!
+    title: String!
+    difficulty: Difficulty!
+    status: QuizStatus!
+    questionCount: Int!
+    requestedCount: Int!
+    failureReason: String
+    createdAt: String!
+    publishedAt: String
+}
+
+type Question {
+    id: ID!
+    type: QuestionType!
+    statement: String!
+    explanation: String
+    imageUrl: String
+    position: Int!
+    "true si proposée par l'IA, false si écrite par l'enseignant."
+    aiGenerated: Boolean!
+    choices: [Choice!]!
+}
+
+type Choice {
+    id: ID!
+    text: String!
+    correct: Boolean!
+}
+
+input QuestionInput {
+    statement: String!
+    explanation: String
+    choices: [ChoiceInput!]!
+}
+
+input ChoiceInput {
+    text: String!
+    correct: Boolean!
+}

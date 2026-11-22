@@ -1,0 +1,5 @@
+# Les scripts shell doivent garder des fins de ligne Unix, les scripts Windows des fins CRLF.
+*.sh   text eol=lf
+mvnw   text eol=lf
+*.cmd  text eol=crlf
+*.ps1  text eol=crlf

@@ -1,0 +1,33 @@
+package dev.revisia.quiz.dto;
+
+import dev.revisia.quiz.domain.Difficulty;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+
+import java.util.List;
+
+/** Données reçues du frontend. */
+public final class QuizInputs {
+
+    private QuizInputs() {
+    }
+
+    /** Demande de génération (REST). 5 à 20 questions, comme l'impose le sujet. */
+    public record GenerateQuizRequest(
+            @NotNull Long courseId,
+            Difficulty difficulty,
+            @NotNull @Min(5) @Max(20) Integer questionCount) {
+
+        public GenerateQuizRequest {
+            if (difficulty == null) difficulty = Difficulty.MEDIUM;
+        }
+    }
+
+    /** Création / modification d'une question pendant la relecture (GraphQL). */
+    public record QuestionInput(String statement, String explanation, List<ChoiceInput> choices) {
+    }
+
+    public record ChoiceInput(String text, boolean correct) {
+    }
+}

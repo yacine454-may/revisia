@@ -1,0 +1,31 @@
+# Configuration de ai-service (servie par le config-server).
+# Le service est sans état : pas de base de données.
+server:
+  port: 8084
+
+spring:
+  ai:
+    # On n'utilise que le modèle de CHAT : les autres modèles OpenAI (audio, image...) sont désactivés.
+    model:
+      audio:
+        speech: none
+        transcription: none
+      image: none
+      embedding: none
+      moderation: none
+    openai:
+      # La clé n'est JAMAIS écrite ici : définir la variable d'environnement OPENAI_API_KEY.
+      api-key: ${OPENAI_API_KEY:}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+          temperature: 0.4
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+revisia:
+  ai:
+    # Au-delà, le texte du cours est tronqué avant l'envoi à OpenAI (limite le coût et le contexte).
+    max-input-chars: 30000

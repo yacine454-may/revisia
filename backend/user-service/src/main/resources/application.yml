@@ -1,0 +1,9 @@
+# Configuration minimale locale ; le reste est dans config-repo/user-service.yml et config-repo/application.yml.
+spring:
+  application:
+    name: user-service
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  cloud:
+    config:
+      fail-fast: true

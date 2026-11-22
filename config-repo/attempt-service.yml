@@ -1,0 +1,19 @@
+server:
+  port: 8085
+
+spring:
+  datasource:
+    url: jdbc:h2:file:${revisia.data-dir}/db/attemptdb
+  graphql:
+    # Sous /api/stats/** pour être routé par la gateway vers ce service (quiz-service a déjà /graphql).
+    path: /api/stats/graphql
+    graphiql:
+      enabled: true
+      path: /graphiql
+  grpc:
+    client:
+      channels:
+        # Canal vers le serveur gRPC de quiz-service (corrigés des quiz).
+        quiz:
+          address: static://${QUIZ_GRPC_HOST:localhost}:9093
+          negotiation-type: plaintext

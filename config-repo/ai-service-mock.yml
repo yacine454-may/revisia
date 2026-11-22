@@ -1,0 +1,7 @@
+# Profil "mock" de ai-service (plan B hors ligne) : chargé en plus de ai-service.yml
+# quand le service est lancé avec --spring.profiles.active=mock.
+spring:
+  ai:
+    model:
+      # Désactive le modèle de chat OpenAI : c'est MockChatModel qui répond.
+      chat: none

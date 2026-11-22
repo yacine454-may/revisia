@@ -1,0 +1,9 @@
+# Configuration minimale locale ; le reste est dans config-repo/quiz-service.yml et config-repo/application.yml.
+spring:
+  application:
+    name: quiz-service
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  cloud:
+    config:
+      fail-fast: true

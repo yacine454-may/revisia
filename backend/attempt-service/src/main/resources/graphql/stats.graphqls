@@ -1,0 +1,38 @@
+# Schéma GraphQL de attempt-service : statistiques du tableau de bord enseignant.
+# Testable : http://localhost:8085/graphiql?path=/api/stats/graphql (en-têtes X-User-Id: 1, X-User-Role: TEACHER).
+
+type Query {
+    "Statistiques détaillées d'un quiz (enseignant propriétaire)."
+    quizStats(quizId: ID!): QuizStats!
+    "Statistiques de plusieurs quiz d'un coup (vue d'ensemble du tableau de bord)."
+    quizzesStats(quizIds: [ID!]!): [QuizStats!]!
+}
+
+type QuizStats {
+    quizId: ID!
+    title: String!
+    attemptCount: Int!
+    "Moyenne sur 20."
+    averageGrade20: Float!
+    bestGrade20: Float!
+    worstGrade20: Float!
+    "Répartition des notes par tranche de 4 points."
+    distribution: [GradeBucket!]!
+    questions: [QuestionStat!]!
+    "Les 5 questions les plus ratées (taux d'échec décroissant)."
+    mostMissed: [QuestionStat!]!
+}
+
+type GradeBucket {
+    label: String!
+    count: Int!
+}
+
+type QuestionStat {
+    questionId: ID!
+    statement: String!
+    answered: Int!
+    missed: Int!
+    "Pourcentage d'échec (0 à 100)."
+    missRate: Float!
+}

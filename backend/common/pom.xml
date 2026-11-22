@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>dev.revisia</groupId>
+        <artifactId>revisia-backend</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <!--
+      Bibliothèque partagée par les services métier (ce n'est PAS un microservice) :
+      utilisateur courant lu dans les en-têtes posés par la gateway, erreurs ProblemDetail,
+      stockage des fichiers déposés, génération d'images de démo.
+      Activée automatiquement (auto-configuration Spring Boot) dès qu'un service en dépend.
+    -->
+    <artifactId>common</artifactId>
+    <name>common</name>
+    <description>Code partagé : utilisateur courant, erreurs, stockage de fichiers</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+        <!-- Optionnel : la config GraphQL ne s'active que si le service utilise GraphQL -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-graphql</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>

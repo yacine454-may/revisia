@@ -1,0 +1,10 @@
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:h2:file:${revisia.data-dir}/db/userdb
+  servlet:
+    multipart:
+      max-file-size: 2MB
+      max-request-size: 2MB

@@ -1,0 +1,10 @@
+# Configuration minimale locale : le nom du service et l'adresse du config-server.
+# Tout le reste (port, clé et modèle OpenAI, limites) est dans config-repo/ai-service.yml.
+spring:
+  application:
+    name: ai-service
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  cloud:
+    config:
+      fail-fast: true
