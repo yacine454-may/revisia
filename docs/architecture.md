@@ -92,7 +92,7 @@ sequenceDiagram
 - **Contenu non validé invisible** : les routes étudiant ne renvoient que `PUBLISHED`, via un DTO **sans** `correct` ni `explanation`.
 - **Une seule tentative** : contrainte `UNIQUE(quizId, studentId)` en base + 409.
 - **Relecture** : modification possible uniquement en `DRAFT` ; règles de validité partagées (`QuestionRules`).
-- **IA** : JSON validé, questions mal formées écartées, 2ᵉ essai automatique ; échec → `FAILED` + relance ; génération et résumé en `/internal/**` (non routés).
+- **IA** : JSON validé, questions mal formées écartées, 2ᵉ essai automatique ; échec → `FAILED` + relance ; génération en `/internal/**` (non routés).
 
 ## 5. Organisation du code
 
@@ -107,7 +107,7 @@ revisia/
 │               domain/ repository/ service/ web/ (graphql/ grpc/ client/) dto/ seed/
 ├── config-repo/                   configuration centralisée (1 fichier .yml par service)
 ├── frontend/                      FRONTEND (Angular 22)
-│   └── src/app/ core/ (auth, API REST/GraphQL/SSE) · shared/components/ · pages/{auth,student,teacher}/
+│   └── src/app/ core/ (auth, API REST/GraphQL/SSE) · shared/components/ · pages/ (login, student/, teacher/)
 ├── scripts/                       start-all.ps1 / stop-all.ps1
 └── docs/                          architecture.md · PLAN-IMPLEMENTATION.md
 ```

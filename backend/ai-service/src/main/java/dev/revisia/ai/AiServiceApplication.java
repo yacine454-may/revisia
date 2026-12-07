@@ -5,7 +5,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 
 /**
- * Service IA de RévisIA : génération de quiz, résumés et explications via OpenAI.
+ * Service IA de RévisIA : génération de quiz et explications via OpenAI.
  * Sans état (aucune base de données), joignable via la gateway sur /api/ai/**.
  */
 @SpringBootApplication

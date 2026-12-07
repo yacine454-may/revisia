@@ -1,14 +1,12 @@
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
-import { QuizApi } from '../../core/api';
-import { errorMessage } from '../../core/auth.interceptor';
-import { DIFFICULTY_LABELS, QuestionInput, TeacherQuestion, TeacherQuiz } from '../../core/models';
+import { Observable } from 'rxjs';
+import { Api, errorMessage } from '../../core/api';
+import { DIFFICULTY_LABELS, Question, QuestionInput, TeacherQuiz } from '../../core/models';
 import { QuestionEditorComponent } from '../../shared/components/question-editor.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge.component';
 
@@ -18,119 +16,124 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
  */
 @Component({
   selector: 'app-review-page',
-  imports: [MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, RouterLink,
-    QuestionEditorComponent, StatusBadgeComponent],
+  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink, QuestionEditorComponent, StatusBadgeComponent],
   template: `
-    @if (quiz(); as q) {
-      <div class="page-header">
+    <a mat-button routerLink="/teacher/quizzes" class="back"><mat-icon>arrow_back</mat-icon> Mes quiz</a>
+    @if (quiz.hasValue()) {
+      @let q = quiz.value();
+      <header class="page-header">
         <div class="title">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="title-field">
-            <mat-label>Titre du quiz</mat-label>
-            <input matInput [value]="q.title" [readonly]="!editable()" (change)="rename($any($event.target).value)" />
-          </mat-form-field>
-          <p><app-status-badge [status]="q.status" /> &nbsp; {{ labels[q.difficulty] }} · {{ q.questions.length }} questions
-             · <span class="muted">{{ aiCount() }} proposée(s) par l'IA</span></p>
+          <input class="title-input" [value]="q.title" [readonly]="!editable()" (change)="rename($any($event.target).value)"
+                 aria-label="Titre du quiz" />
+          <div class="row">
+            <app-status-badge [status]="q.status" />
+            <span class="chip">{{ labels[q.difficulty] }}</span>
+            <span class="chip">{{ q.questions.length }} questions</span>
+            <span class="chip primary"><mat-icon>auto_awesome</mat-icon>{{ aiCount() }} proposée(s) par l'IA</span>
+          </div>
         </div>
         @if (editable()) {
-          <button mat-flat-button (click)="publish()" [disabled]="!q.questions.length || busy()">
+          <button mat-flat-button (click)="publish(q)" [disabled]="!q.questions.length || busy()">
             <mat-icon>publish</mat-icon> Publier pour les étudiants
           </button>
         }
-      </div>
-      @if (!editable()) {
-        <p class="notice"><mat-icon inline>lock</mat-icon> Ce quiz n'est plus un brouillon : il ne peut plus être modifié.</p>
-      } @else {
-        <p class="notice"><mat-icon inline>info</mat-icon> Vérifiez chaque question proposée par l'IA : énoncé, bonne réponse et explication.</p>
-      }
+      </header>
+
+      <p class="notice">
+        @if (editable()) {
+          <mat-icon>info</mat-icon> Vérifiez chaque question proposée par l'IA : énoncé, bonne réponse et explication.
+        } @else {
+          <mat-icon>lock</mat-icon> Ce quiz n'est plus un brouillon : il ne peut plus être modifié.
+        }
+      </p>
       @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
 
-      @for (question of q.questions; track question.id; let i = $index) {
-        <app-question-editor [question]="question" [index]="i + 1"
-          (save)="update(question, $event)" (remove)="removeQuestion(question)" (imageSelected)="uploadImage(question, $event)" />
-      }
-      @if (editable()) {
-        <h2>Ajouter une question</h2>
-        <app-question-editor (save)="add($event)" />
-      }
-      <a mat-stroked-button routerLink="/teacher/quizzes"><mat-icon>arrow_back</mat-icon> Mes quiz</a>
-    } @else if (error()) {
-      <div class="empty"><mat-icon>error</mat-icon><p>{{ error() }}</p></div>
+      <div class="stack">
+        @for (question of q.questions; track question.id; let i = $index) {
+          <app-question-editor [question]="question" [index]="i + 1" [readonly]="!editable()"
+            (save)="update(question, $event)" (remove)="removeQuestion(question)" (imageSelected)="uploadImage(question, $event)" />
+        }
+        @if (editable()) {
+          <h2 class="section-title">Ajouter une question</h2>
+          <app-question-editor (save)="add(q, $event)" />
+        }
+      </div>
+    } @else if (quiz.error(); as error) {
+      <div class="empty"><mat-icon>error</mat-icon><p>{{ message(error) }}</p></div>
     } @else {
       <mat-progress-bar mode="indeterminate" />
     }
   `,
   styles: `
-    .title { flex: 1; } .title-field { width: 100%; max-width: 640px; }
-    .title p { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-    .notice { background: var(--mat-sys-surface-container); padding: 10px 14px; border-radius: 8px; }
-    h2 { font: var(--mat-sys-title-medium); margin-top: 28px; }
+    .back { margin: -12px 0 12px -12px; }
+    .title { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .title-input { width: 100%; max-width: 680px; padding: 6px 10px; margin-left: -10px; border: 1px solid transparent; border-radius: 10px;
+                   background: none; color: inherit; font: var(--mat-sys-headline-medium); font-weight: 700; }
+    .title-input:not([readonly]):hover, .title-input:focus { border-color: var(--mat-sys-outline-variant); outline: 0; }
+    .notice { display: flex; align-items: center; gap: 10px; padding: 12px 16px; margin-bottom: 20px; border-radius: 14px;
+              background: var(--info-bg); color: var(--info); }
   `,
 })
-export class ReviewPage implements OnInit {
+export class ReviewPage {
   readonly id = input.required<string>();
 
-  private readonly quizApi = inject(QuizApi);
+  private readonly api = inject(Api);
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
 
+  protected readonly quiz = this.api.quizToReview(this.id);
   protected readonly labels = DIFFICULTY_LABELS;
-  protected readonly quiz = signal<TeacherQuiz | null>(null);
-  protected readonly error = signal('');
+  protected readonly message = errorMessage;
   protected readonly busy = signal(false);
-  protected readonly editable = computed(() => this.quiz()?.status === 'DRAFT');
-  protected readonly aiCount = computed(() => this.quiz()?.questions.filter((q) => q.aiGenerated).length ?? 0);
+  protected readonly editable = computed(() => this.quiz.hasValue() && this.quiz.value().status === 'DRAFT');
+  protected readonly aiCount = computed(() => (this.quiz.hasValue() ? this.quiz.value().questions.filter((q) => q.aiGenerated).length : 0));
 
-  ngOnInit(): void {
-    this.quizApi.review(this.id()).subscribe({
-      next: (q) => this.quiz.set(q),
-      error: (e) => this.error.set(errorMessage(e)),
-    });
-  }
-
-  protected update(question: TeacherQuestion, input: QuestionInput): void {
-    this.call(this.quizApi.updateQuestion(question.id, input), (saved) => {
-      this.replace(saved);
+  protected update(question: Question, input: QuestionInput): void {
+    this.call(this.api.updateQuestion(question.id, input), (saved) => {
+      this.setQuestions((list) => list.map((q) => (q.id === saved.id ? saved : q)));
       this.toast('Question enregistrée.');
     });
   }
 
-  protected add(input: QuestionInput): void {
-    this.call(this.quizApi.addQuestion(this.quiz()!.id, input), (created) => {
-      this.quiz.update((q) => q && { ...q, questions: [...q.questions, created] });
+  protected add(quiz: TeacherQuiz, input: QuestionInput): void {
+    this.call(this.api.addQuestion(quiz.id, input), (created) => {
+      this.setQuestions((list) => [...list, created]);
       this.toast('Question ajoutée.');
     });
   }
 
-  protected removeQuestion(question: TeacherQuestion): void {
+  protected removeQuestion(question: Question): void {
     if (!confirm('Supprimer cette question ?')) return;
-    this.call(this.quizApi.deleteQuestion(question.id), () =>
-      this.quiz.update((q) => q && { ...q, questions: q.questions.filter((x) => x.id !== question.id) }));
+    this.call(this.api.deleteQuestion(question.id), () => this.setQuestions((list) => list.filter((q) => q.id !== question.id)));
   }
 
-  protected uploadImage(question: TeacherQuestion, file: File): void {
-    this.call(this.quizApi.uploadQuestionImage(question.id, file), (saved) => this.replace({ ...saved, id: String(saved.id) }));
+  protected uploadImage(question: Question, file: File): void {
+    this.call(this.api.uploadQuestionImage(question.id, file), (saved) =>
+      this.setQuestions((list) => list.map((q) => (q.id === saved.id ? saved : q))));
   }
 
   protected rename(title: string): void {
-    if (title.trim()) this.call(this.quizApi.rename(this.quiz()!.id, title), (t) => this.quiz.update((q) => q && { ...q, title: t }));
+    if (title.trim()) this.call(this.api.renameQuiz(this.id(), title), (t) => this.quiz.update((q) => q && { ...q, title: t }));
   }
 
-  protected publish(): void {
+  protected publish(quiz: TeacherQuiz): void {
     if (!confirm('Publier ce quiz ? Il deviendra visible par tous les étudiants et ne sera plus modifiable.')) return;
-    this.call(this.quizApi.publish(this.quiz()!.id), () => {
+    this.call(this.api.publishQuiz(quiz.id), () => {
       this.toast('Quiz publié : les étudiants peuvent maintenant le passer.');
       this.router.navigateByUrl('/teacher/quizzes');
     });
   }
 
-  private replace(saved: TeacherQuestion): void {
-    this.quiz.update((q) => q && { ...q, questions: q.questions.map((x) => (x.id === saved.id ? saved : x)) });
+  /** Mise à jour locale des questions, avec la version renvoyée par le serveur. */
+  private setQuestions(change: (list: Question[]) => Question[]): void {
+    this.quiz.update((q) => q && { ...q, questions: change(q.questions) });
   }
 
-  private call<T>(request: import('rxjs').Observable<T>, onSuccess: (value: T) => void): void {
+  /** Barre de chargement + message d'erreur pour tous les appels. */
+  private call<T>(request: Observable<T>, onSuccess: (value: T) => void): void {
     this.busy.set(true);
     request.subscribe({
-      next: (v) => { onSuccess(v); this.busy.set(false); },
+      next: (value) => { onSuccess(value); this.busy.set(false); },
       error: (e) => { this.toast(errorMessage(e)); this.busy.set(false); },
     });
   }

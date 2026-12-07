@@ -1,35 +1,32 @@
 import { Component, computed, input } from '@angular/core';
-import { ChartConfiguration } from 'chart.js';
-import { BaseChartDirective } from 'ng2-charts';
 
-/** [FRONTEND - composant web n°4] Histogramme de la répartition des notes (Chart.js via ng2-charts). */
+/** Du rouge (notes basses) au vert (notes hautes). */
+const COLORS = ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e'];
+
+/** [FRONTEND - composant web n°4] Histogramme de la répartition des notes, en simple HTML/CSS. */
 @Component({
   selector: 'app-score-chart',
-  imports: [BaseChartDirective],
   template: `
-    <div class="wrap">
-      <canvas baseChart type="bar" [data]="data()" [options]="options" aria-label="Répartition des notes"></canvas>
+    <div class="chart" role="img" aria-label="Répartition des notes">
+      @for (bucket of buckets(); track bucket.label; let i = $index) {
+        <div class="column">
+          <span class="count">{{ bucket.count }}</span>
+          <div class="bar" [style.height.%]="(100 * bucket.count) / max()" [style.background]="colors[i]"></div>
+          <span class="label">{{ bucket.label }}</span>
+        </div>
+      }
     </div>
   `,
-  styles: `.wrap { position: relative; height: 260px; }`,
+  styles: `
+    .chart { display: flex; align-items: stretch; gap: 14px; height: 240px; padding-top: 8px; }
+    .column { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 6px; }
+    .bar { width: 100%; min-height: 4px; border-radius: 10px 10px 4px 4px; transition: height 0.4s; }
+    .count { font-weight: 700; }
+    .label { font: var(--mat-sys-label-medium); color: var(--mat-sys-on-surface-variant); }
+  `,
 })
 export class ScoreChartComponent {
   readonly buckets = input.required<{ label: string; count: number }[]>();
-
-  protected readonly data = computed<ChartConfiguration<'bar'>['data']>(() => ({
-    labels: this.buckets().map((b) => b.label + ' /20'),
-    datasets: [{
-      data: this.buckets().map((b) => b.count),
-      label: 'Étudiants',
-      backgroundColor: ['#ef5350', '#ffa726', '#ffee58', '#9ccc65', '#43a047'],
-      borderRadius: 6,
-    }],
-  }));
-
-  protected readonly options: ChartConfiguration<'bar'>['options'] = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: { y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: "Nombre d'étudiants" } } },
-  };
+  protected readonly colors = COLORS;
+  protected readonly max = computed(() => Math.max(1, ...this.buckets().map((b) => b.count)));
 }

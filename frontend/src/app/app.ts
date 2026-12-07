@@ -1,78 +1,108 @@
-import { Component, effect, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
+import { Component, computed, effect, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSnackBar } from '@angular/material/snack-bar';
-import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { UserApi } from './core/api';
-import { errorMessage } from './core/auth.interceptor';
-import { AuthService } from './core/auth.service';
-import { TeacherNotificationsService } from './core/teacher-notifications.service';
+import { Api, errorMessage } from './core/api';
+import { AuthService } from './core/auth';
+import { TeacherNotifications } from './core/notifications';
 
-/** [FRONTEND] Coquille de l'application : barre de navigation selon le rôle + zone des pages. */
+const LINKS = {
+  TEACHER: [
+    { path: '/teacher/courses', icon: 'menu_book', label: 'Mes cours' },
+    { path: '/teacher/quizzes', icon: 'quiz', label: 'Mes quiz' },
+    { path: '/teacher/dashboard', icon: 'insights', label: 'Tableau de bord' },
+  ],
+  STUDENT: [
+    { path: '/student/quizzes', icon: 'school', label: 'Quiz' },
+    { path: '/student/results', icon: 'emoji_events', label: 'Mes résultats' },
+  ],
+};
+
+/** [FRONTEND] Coquille de l'application : barre latérale (menu selon le rôle) + page courante. */
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatIconModule, MatMenuModule],
   template: `
     @if (auth.user(); as user) {
-      <mat-toolbar class="toolbar">
-        <a routerLink="/" class="brand"><mat-icon>school</mat-icon> RévisIA</a>
-        <nav>
-          @if (auth.isTeacher()) {
-            <a mat-button routerLink="/teacher/courses" routerLinkActive="active"><mat-icon>menu_book</mat-icon> Mes cours</a>
-            <a mat-button routerLink="/teacher/quizzes" routerLinkActive="active"><mat-icon>quiz</mat-icon> Mes quiz</a>
-            <a mat-button routerLink="/teacher/dashboard" routerLinkActive="active"><mat-icon>insights</mat-icon> Tableau de bord</a>
-          } @else {
-            <a mat-button routerLink="/student/quizzes" routerLinkActive="active"><mat-icon>quiz</mat-icon> Quiz</a>
-            <a mat-button routerLink="/student/results" routerLinkActive="active"><mat-icon>grading</mat-icon> Mes résultats</a>
-          }
-        </nav>
-        <span class="spacer"></span>
-        <button mat-button [matMenuTriggerFor]="menu" class="user">
-          @if (user.avatarUrl) { <img [src]="user.avatarUrl" alt="" class="avatar" /> }
-          {{ user.name }}
-        </button>
-        <mat-menu #menu="matMenu">
-          <label mat-menu-item class="menu-upload">
-            <mat-icon>photo_camera</mat-icon> Changer d'avatar
-            <input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="changeAvatar($event)" />
-          </label>
-          <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Se déconnecter</button>
-        </mat-menu>
-      </mat-toolbar>
-    }
-    <main [class.with-toolbar]="auth.user()">
+      <div class="shell">
+        <aside class="sidebar">
+          <a routerLink="/" class="brand"><span class="logo"><mat-icon>auto_awesome</mat-icon></span>RévisIA</a>
+          <span class="chip primary role">{{ auth.isTeacher() ? 'Espace enseignant' : 'Espace étudiant' }}</span>
+          <nav>
+            @for (link of links(); track link.path) {
+              <a [routerLink]="link.path" routerLinkActive="active"><mat-icon>{{ link.icon }}</mat-icon><span>{{ link.label }}</span></a>
+            }
+          </nav>
+          <button class="user" [matMenuTriggerFor]="menu" aria-label="Menu du compte">
+            @if (user.avatarUrl) { <img [src]="user.avatarUrl" alt="" /> }
+            <span class="who"><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span>
+            <mat-icon>unfold_more</mat-icon>
+          </button>
+          <mat-menu #menu="matMenu">
+            <label mat-menu-item>
+              <mat-icon>photo_camera</mat-icon> Changer d'avatar
+              <input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="changeAvatar($event)" />
+            </label>
+            <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Se déconnecter</button>
+          </mat-menu>
+        </aside>
+        <main class="content"><router-outlet /></main>
+      </div>
+    } @else {
       <router-outlet />
-    </main>
+    }
   `,
   styles: `
-    .toolbar { position: sticky; top: 0; z-index: 10; gap: 8px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
-    .toolbar a, .toolbar button { color: inherit; }
-    .brand { display: flex; align-items: center; gap: 6px; text-decoration: none; font-weight: 500; margin-right: 16px; }
-    nav a.active { background: rgba(255, 255, 255, 0.18); }
-    .spacer { flex: 1; }
-    .avatar { width: 28px; height: 28px; border-radius: 50%; vertical-align: middle; margin-right: 8px; }
-    .menu-upload { cursor: pointer; }
-    main.with-toolbar { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
-    @media (max-width: 720px) { nav a { min-width: 0; padding: 0 8px; } nav a mat-icon { margin: 0; } }
+    .shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 22px 14px;
+               background: var(--mat-sys-surface-container-lowest); border-right: 1px solid var(--mat-sys-outline-variant); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 14px; color: inherit; text-decoration: none;
+             font: var(--mat-sys-title-large); font-weight: 800; }
+    .logo { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--gradient); color: #fff; }
+    .role { align-self: flex-start; margin: 0 8px 16px; }
+    nav { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    nav a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; text-decoration: none;
+            color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); }
+    nav a:hover { background: var(--mat-sys-surface-container); }
+    nav a.active { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+    .user { display: flex; align-items: center; gap: 10px; padding: 10px; border: 0; border-radius: 14px; cursor: pointer;
+            background: var(--mat-sys-surface-container); color: inherit; font: inherit; text-align: left; }
+    .user img { width: 38px; height: 38px; border-radius: 50%; }
+    .who { flex: 1; min-width: 0; display: flex; flex-direction: column; font: var(--mat-sys-body-medium); }
+    .who small { color: var(--mat-sys-on-surface-variant); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .content { min-width: 0; width: 100%; max-width: 1200px; padding: 36px clamp(16px, 4vw, 48px) 64px; }
+
+    /* Téléphone / petite fenêtre : la barre latérale devient une barre en haut */
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .sidebar { z-index: 10; height: auto; flex-direction: row; align-items: center; padding: 8px 12px;
+                 border-right: 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+      .brand { padding: 0; font-size: 0; }
+      .role, .who, .user > mat-icon, nav a span { display: none; }
+      nav { flex-direction: row; justify-content: center; }
+      .user { padding: 2px; background: none; }
+      .content { padding-top: 24px; }
+    }
   `,
 })
 export class App {
   protected readonly auth = inject(AuthService);
-  private readonly notifications = inject(TeacherNotificationsService);
-  private readonly userApi = inject(UserApi);
+  private readonly api = inject(Api);
   private readonly snackBar = inject(MatSnackBar);
+  private readonly notifications = inject(TeacherNotifications);
+
+  protected readonly links = computed(() => (this.auth.isTeacher() ? LINKS.TEACHER : LINKS.STUDENT));
 
   constructor() {
-    // Les enseignants reçoivent les notifications SSE de fin de génération tant qu'ils sont connectés.
+    // Les enseignants reçoivent les notifications de fin de génération tant qu'ils sont connectés.
     effect(() => (this.auth.isTeacher() ? this.notifications.start() : this.notifications.stop()));
   }
 
   protected changeAvatar(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    this.userApi.uploadAvatar(file).subscribe({
+    this.api.uploadAvatar(file).subscribe({
       next: (user) => this.auth.updateUser(user),
       error: (e) => this.snackBar.open(errorMessage(e), 'OK', { duration: 5000 }),
     });

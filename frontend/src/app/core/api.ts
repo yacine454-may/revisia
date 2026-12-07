@@ -1,185 +1,182 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { AuthService } from './auth.service';
-import { GraphQlService } from './graphql.service';
+import { AuthService } from './auth';
 import {
-  AttemptResult, AttemptSummary, Course, Difficulty, QuestionInput, QuizStats, QuizSummary,
-  StudentQuiz, TeacherQuestion, TeacherQuiz, User,
+  AttemptResult, AttemptSummary, Course, Difficulty, Question, QuestionInput, QuizStats, QuizSummary,
+  StudentQuiz, TeacherQuiz, User,
 } from './models';
-import { SseEvent, streamSse } from './sse';
+import { streamSse } from './sse';
 
-/*
- * [FRONTEND] Accès au backend. Tout passe par la gateway (/api/** relayé par proxy.conf.json en dev).
- * Un service Angular par microservice, pour que la correspondance soit évidente.
+/**
+ * [FRONTEND] Tout l'accès au backend, dans un seul service. Tout passe par la gateway
+ * (/api et /graphql sont relayés vers :8080 par proxy.conf.json).
+ *
+ * - LECTURES = `httpResource` : un signal qui contient la réponse, avec isLoading(), error(), reload().
+ *   À créer comme champ d'un composant : la requête est refaite quand les signaux utilisés changent.
+ * - ACTIONS (POST, PUT, DELETE) = Observable : rien ne part tant qu'on n'appelle pas subscribe().
  */
-
-/** user-service (REST) */
 @Injectable({ providedIn: 'root' })
-export class UserApi {
+export class Api {
   private readonly http = inject(HttpClient);
-
-  uploadAvatar(file: File): Observable<User> {
-    const form = new FormData();
-    form.append('file', file);
-    return this.http.put<User>('/api/users/me/avatar', form);
-  }
-}
-
-/** course-service (REST : dépôt de fichiers en multipart) */
-@Injectable({ providedIn: 'root' })
-export class CourseApi {
-  private readonly http = inject(HttpClient);
-
-  all(): Observable<Course[]> {
-    return this.http.get<Course[]>('/api/courses');
-  }
-
-  mine(): Observable<Course[]> {
-    return this.http.get<Course[]>('/api/courses/mine');
-  }
-
-  create(title: string, description: string, pdf: File, cover: File | null): Observable<Course> {
-    const form = new FormData();
-    form.append('title', title);
-    form.append('description', description);
-    form.append('pdf', pdf);
-    if (cover) form.append('cover', cover);
-    return this.http.post<Course>('/api/courses', form);
-  }
-}
-
-/** quiz-service : REST pour les actions, GraphQL pour la relecture, SSE pour les notifications. */
-@Injectable({ providedIn: 'root' })
-export class QuizApi {
-  private readonly http = inject(HttpClient);
-  private readonly graphql = inject(GraphQlService);
   private readonly auth = inject(AuthService);
 
-  // ----- REST -----
-  generate(courseId: number, questionCount: number, difficulty: Difficulty): Observable<QuizSummary> {
+  // ---------- user-service ----------
+  uploadAvatar(file: File): Observable<User> {
+    return this.http.put<User>('/api/users/me/avatar', formData({ file }));
+  }
+
+  // ---------- course-service ----------
+  allCourses() {
+    return httpResource<Course[]>(() => '/api/courses', { defaultValue: [] });
+  }
+
+  myCourses() {
+    return httpResource<Course[]>(() => '/api/courses/mine', { defaultValue: [] });
+  }
+
+  createCourse(title: string, description: string, pdf: File, cover: File | null): Observable<Course> {
+    return this.http.post<Course>('/api/courses', formData({ title, description, pdf, cover }));
+  }
+
+  // ---------- quiz-service (REST) ----------
+  myQuizzes() {
+    return httpResource<QuizSummary[]>(() => '/api/quizzes/mine', { defaultValue: [] });
+  }
+
+  publishedQuizzes() {
+    return httpResource<QuizSummary[]>(() => '/api/quizzes/published', { defaultValue: [] });
+  }
+
+  /** Quiz à passer : SANS les bonnes réponses. */
+  quizToPlay(id: () => string) {
+    return httpResource<StudentQuiz>(() => `/api/quizzes/${id()}/play`);
+  }
+
+  /** Réponse immédiate (202) : l'IA travaille en arrière-plan, le résultat arrive par SSE. */
+  generateQuiz(courseId: number, questionCount: number, difficulty: Difficulty): Observable<QuizSummary> {
     return this.http.post<QuizSummary>('/api/quizzes', { courseId, questionCount, difficulty });
   }
 
-  mine(): Observable<QuizSummary[]> {
-    return this.http.get<QuizSummary[]>('/api/quizzes/mine');
-  }
-
-  publish(id: string | number): Observable<QuizSummary> {
+  publishQuiz(id: string): Observable<QuizSummary> {
     return this.http.post<QuizSummary>(`/api/quizzes/${id}/publish`, {});
   }
 
-  retry(id: number): Observable<QuizSummary> {
+  retryQuiz(id: number): Observable<QuizSummary> {
     return this.http.post<QuizSummary>(`/api/quizzes/${id}/retry`, {});
   }
 
-  delete(id: number): Observable<void> {
+  deleteQuiz(id: number): Observable<void> {
     return this.http.delete<void>(`/api/quizzes/${id}`);
   }
 
-  uploadQuestionImage(questionId: string, file: File): Observable<TeacherQuestion> {
-    const form = new FormData();
-    form.append('file', file);
-    return this.http.post<TeacherQuestion>(`/api/quizzes/questions/${questionId}/image`, form);
+  uploadQuestionImage(questionId: string, file: File): Observable<Question> {
+    return this.http
+      .post<Question>(`/api/quizzes/questions/${questionId}/image`, formData({ file }))
+      .pipe(map((q) => ({ ...q, id: String(q.id) })));
   }
 
-  published(courseId?: number): Observable<QuizSummary[]> {
-    const params: Record<string, number> = courseId ? { courseId } : {};
-    return this.http.get<QuizSummary[]>('/api/quizzes/published', { params });
-  }
-
-  play(id: number): Observable<StudentQuiz> {
-    return this.http.get<StudentQuiz>(`/api/quizzes/${id}/play`);
-  }
-
-  /** SSE : notifications « brouillon prêt / échec » pour l'enseignant connecté. */
-  events(): Observable<SseEvent> {
+  /** SSE : notifications « brouillon prêt / échec » de l'enseignant connecté. */
+  quizEvents() {
     return streamSse('/api/quizzes/events', this.auth.token());
   }
 
-  // ----- GraphQL (relecture) -----
-  private static readonly QUESTION_FIELDS = 'id statement explanation imageUrl position aiGenerated choices { id text correct }';
-
-  review(id: string | number): Observable<TeacherQuiz> {
-    return this.graphql
-      .request<{ quiz: TeacherQuiz }>('/graphql',
-        `query($id: ID!) { quiz(id: $id) { id courseId title difficulty status failureReason
-           questions { ${QuizApi.QUESTION_FIELDS} } } }`, { id })
-      .pipe(map((d) => d.quiz));
+  // ---------- quiz-service (GraphQL : relecture) ----------
+  quizToReview(id: () => string) {
+    return graphqlResource<TeacherQuiz>('/graphql',
+      `query($id: ID!) { quiz(id: $id) { id title difficulty status questions { ${QUESTION_FIELDS} } } }`,
+      () => ({ id: id() }), (data) => data.quiz);
   }
 
-  updateQuestion(id: string, input: QuestionInput): Observable<TeacherQuestion> {
-    return this.graphql
-      .request<{ updateQuestion: TeacherQuestion }>('/graphql',
-        `mutation($id: ID!, $input: QuestionInput!) { updateQuestion(id: $id, input: $input) { ${QuizApi.QUESTION_FIELDS} } }`,
-        { id, input })
-      .pipe(map((d) => d.updateQuestion));
+  updateQuestion(id: string, input: QuestionInput): Observable<Question> {
+    return this.graphql('/graphql',
+      `mutation($id: ID!, $input: QuestionInput!) { updateQuestion(id: $id, input: $input) { ${QUESTION_FIELDS} } }`,
+      { id, input }, (data) => data.updateQuestion);
   }
 
-  addQuestion(quizId: string, input: QuestionInput): Observable<TeacherQuestion> {
-    return this.graphql
-      .request<{ addQuestion: TeacherQuestion }>('/graphql',
-        `mutation($quizId: ID!, $input: QuestionInput!) { addQuestion(quizId: $quizId, input: $input) { ${QuizApi.QUESTION_FIELDS} } }`,
-        { quizId, input })
-      .pipe(map((d) => d.addQuestion));
+  addQuestion(quizId: string, input: QuestionInput): Observable<Question> {
+    return this.graphql('/graphql',
+      `mutation($quizId: ID!, $input: QuestionInput!) { addQuestion(quizId: $quizId, input: $input) { ${QUESTION_FIELDS} } }`,
+      { quizId, input }, (data) => data.addQuestion);
   }
 
   deleteQuestion(id: string): Observable<boolean> {
-    return this.graphql
-      .request<{ deleteQuestion: boolean }>('/graphql', `mutation($id: ID!) { deleteQuestion(id: $id) }`, { id })
-      .pipe(map((d) => d.deleteQuestion));
+    return this.graphql('/graphql', `mutation($id: ID!) { deleteQuestion(id: $id) }`, { id }, (data) => data.deleteQuestion);
   }
 
-  rename(id: string, title: string): Observable<string> {
-    return this.graphql
-      .request<{ renameQuiz: { title: string } }>('/graphql',
-        `mutation($id: ID!, $title: String!) { renameQuiz(id: $id, title: $title) { title } }`, { id, title })
-      .pipe(map((d) => d.renameQuiz.title));
+  renameQuiz(id: string, title: string): Observable<string> {
+    return this.graphql('/graphql', `mutation($id: ID!, $title: String!) { renameQuiz(id: $id, title: $title) { title } }`,
+      { id, title }, (data) => data.renameQuiz.title);
   }
-}
 
-/** attempt-service : REST (tentatives) + GraphQL (statistiques). */
-@Injectable({ providedIn: 'root' })
-export class AttemptApi {
-  private readonly http = inject(HttpClient);
-  private readonly graphql = inject(GraphQlService);
+  // ---------- attempt-service ----------
+  myAttempts() {
+    return httpResource<AttemptSummary[]>(() => '/api/attempts/mine', { defaultValue: [] });
+  }
 
-  submit(quizId: number, answers: { questionId: number; choiceId: number | null }[]): Observable<AttemptResult> {
+  myResult(quizId: () => string) {
+    return httpResource<AttemptResult>(() => `/api/attempts/quiz/${quizId()}`);
+  }
+
+  submitAttempt(quizId: number, answers: { questionId: number; choiceId: number | null }[]): Observable<AttemptResult> {
     return this.http.post<AttemptResult>('/api/attempts', { quizId, answers });
   }
 
-  mine(): Observable<AttemptSummary[]> {
-    return this.http.get<AttemptSummary[]>('/api/attempts/mine');
+  /** Statistiques détaillées d'un quiz (GraphQL). Pas de requête tant que quizId() est null. */
+  quizStats(quizId: () => number | null) {
+    return graphqlResource<QuizStats>('/api/stats/graphql',
+      `query($quizId: ID!) { quizStats(quizId: $quizId) { quizId attemptCount averageGrade20 bestGrade20 worstGrade20
+         distribution { label count } mostMissed { questionId statement answered missed missRate } } }`,
+      () => (quizId() ? { quizId: quizId() } : undefined), (data) => data.quizStats);
   }
 
-  resultForQuiz(quizId: number): Observable<AttemptResult> {
-    return this.http.get<AttemptResult>(`/api/attempts/quiz/${quizId}`);
+  /** Vue d'ensemble : seulement 3 champs pour plusieurs quiz d'un coup (l'intérêt de GraphQL). */
+  statsOverview(quizIds: () => number[]) {
+    return graphqlResource<QuizStats[]>('/api/stats/graphql',
+      `query($ids: [ID!]!) { quizzesStats(quizIds: $ids) { quizId attemptCount averageGrade20 } }`,
+      () => (quizIds().length ? { ids: quizIds() } : undefined), (data) => data.quizzesStats);
   }
 
-  stats(quizId: number): Observable<QuizStats> {
-    return this.graphql
-      .request<{ quizStats: QuizStats }>('/api/stats/graphql',
-        `query($quizId: ID!) { quizStats(quizId: $quizId) {
-           quizId title attemptCount averageGrade20 bestGrade20 worstGrade20
-           distribution { label count }
-           mostMissed { questionId statement answered missed missRate } } }`, { quizId })
-      .pipe(map((d) => d.quizStats));
+  // ---------- ai-service ----------
+  /** SSE : explication de l'IA, mot après mot. */
+  explain(question: string, context: string) {
+    return streamSse('/api/ai/explain', this.auth.token(), { question, context, language: 'fr' });
   }
 
-  overview(quizIds: number[]): Observable<Pick<QuizStats, 'quizId' | 'attemptCount' | 'averageGrade20'>[]> {
-    return this.graphql
-      .request<{ quizzesStats: QuizStats[] }>('/api/stats/graphql',
-        `query($ids: [ID!]!) { quizzesStats(quizIds: $ids) { quizId attemptCount averageGrade20 } }`, { ids: quizIds })
-      .pipe(map((d) => d.quizzesStats));
+  /** Une requête GraphQL est un simple POST { query, variables }. */
+  private graphql<T>(url: string, query: string, variables: object, pick: (data: any) => T): Observable<T> {
+    return this.http.post(url, { query, variables }).pipe(map((response) => pick(graphqlData(response))));
   }
 }
 
-/** ai-service : explication en streaming (SSE). */
-@Injectable({ providedIn: 'root' })
-export class AiApi {
-  private readonly auth = inject(AuthService);
+const QUESTION_FIELDS = 'id statement explanation imageUrl aiGenerated choices { id text correct }';
 
-  explain(question: string, context: string): Observable<SseEvent> {
-    return streamSse('/api/ai/explain', this.auth.token(), { question, context, language: 'fr' });
+/** Lecture GraphQL sous forme de httpResource. `variables` undefined = pas de requête. */
+function graphqlResource<T>(url: string, query: string, variables: () => object | undefined, pick: (data: any) => T) {
+  return httpResource<T>(() => {
+    const vars = variables();
+    return vars && { url, method: 'POST', body: { query, variables: vars } };
+  }, { parse: (response) => pick(graphqlData(response)) });
+}
+
+/** GraphQL répond 200 même en cas d'erreur métier : on la transforme en vraie erreur. */
+function graphqlData(response: any): any {
+  if (response.errors?.length) throw new Error(response.errors[0].message);
+  return response.data;
+}
+
+/** Corps multipart pour l'envoi de fichiers (les valeurs null sont ignorées). */
+function formData(fields: Record<string, string | Blob | null>): FormData {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) if (value !== null) form.append(key, value);
+  return form;
+}
+
+/** Message lisible à partir d'une erreur (le backend renvoie un ProblemDetail avec "detail"). */
+export function errorMessage(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 0) return 'Serveur injoignable. Les services sont-ils démarrés ?';
+    return error.error?.detail ?? `Erreur ${error.status}`;
   }
+  return error instanceof Error ? error.message : 'Erreur inattendue';
 }

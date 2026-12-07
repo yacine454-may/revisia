@@ -1,12 +1,12 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { homeRedirectGuard, roleGuard } from './core/guards';
+import { AuthService, roleGuard } from './core/auth';
 
-/** [FRONTEND] Routes. Les pages sont chargées à la demande (loadComponent). */
+/** [FRONTEND] Routes. Chaque page n'est téléchargée que lorsqu'on y va (loadComponent). */
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', canActivate: [homeRedirectGuard], children: [] },
-  { path: 'login', loadComponent: () => import('./pages/auth/login.page').then((m) => m.LoginPage) },
-
-  // ----- Étudiant -----
+  // Accueil : page de connexion, ou page d'accueil du rôle si on est déjà connecté.
+  { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).user() ? inject(AuthService).homeUrl() : '/login' },
+  { path: 'login', loadComponent: () => import('./pages/login.page').then((m) => m.LoginPage) },
   {
     path: 'student',
     canActivate: [roleGuard('STUDENT')],
@@ -17,8 +17,6 @@ export const routes: Routes = [
       { path: 'results', loadComponent: () => import('./pages/student/my-results.page').then((m) => m.MyResultsPage) },
     ],
   },
-
-  // ----- Enseignant -----
   {
     path: 'teacher',
     canActivate: [roleGuard('TEACHER')],

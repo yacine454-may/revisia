@@ -1,12 +1,11 @@
 package dev.revisia.ai.service;
 
 import dev.revisia.ai.dto.ExplainRequest;
-import dev.revisia.ai.dto.SummaryRequest;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
-/** Résumés de cours et explications pas à pas. */
+/** Explications pas à pas pour les étudiants. */
 @Service
 public class TutorService {
 
@@ -16,19 +15,6 @@ public class TutorService {
     public TutorService(ChatClient chatClient, TextLimiter textLimiter) {
         this.chatClient = chatClient;
         this.textLimiter = textLimiter;
-    }
-
-    public String summarize(SummaryRequest request) {
-        String prompt = """
-                Fais une fiche de révision du cours ci-dessous, en %s, au format Markdown :
-                les idées clés sous forme de liste, les définitions importantes, puis 3 points à retenir.
-
-                COURS :
-                <<<
-                %s
-                >>>
-                """.formatted(request.language(), textLimiter.limit(request.text()));
-        return chatClient.prompt().user(prompt).call().content();
     }
 
     /** Explication diffusée morceau par morceau (tokens) pour un affichage progressif. */

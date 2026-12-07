@@ -1,53 +1,107 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// [FRONTEND] Thème Angular Material 3 + styles communs de RévisIA.
+// mat.theme() génère des variables CSS (--mat-sys-primary, --mat-sys-surface...) utilisées partout :
+// changer la palette ici change toute l'application. "light dark" = suit le thème clair/sombre du système.
 @use '@angular/material' as mat;
 
 html {
-  height: 100%;
-  @include mat.theme(
-    (
-      color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
-      ),
-      typography: Roboto,
-      density: 0,
-    )
-  );
+  color-scheme: light dark;
+  @include mat.theme((
+    color: (primary: mat.$violet-palette, tertiary: mat.$cyan-palette),
+    typography: Inter,
+    density: 0,
+  ));
 }
 
-body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
-  color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
-  margin: 0;
-  height: 100%;
+// Couleurs « métier » (réussite, attention, échec, info), adaptées au thème clair et sombre.
+:root {
+  --radius: 18px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 6px 20px rgb(0 0 0 / 5%);
+  --ok: light-dark(#15803d, #86efac);
+  --ok-bg: light-dark(#dcfce7, #14361f);
+  --warn: light-dark(#b45309, #fcd34d);
+  --warn-bg: light-dark(#fef3c7, #3b2a0a);
+  --bad: light-dark(#b91c1c, #fca5a5);
+  --bad-bg: light-dark(#fee2e2, #3f1515);
+  --info: light-dark(#1d4ed8, #93c5fd);
+  --info-bg: light-dark(#dbeafe, #172554);
+  --gradient: linear-gradient(135deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
 }
-/* You can add global styles to this file, and also import other style files */
 
-// ---------- Styles communs de RévisIA ----------
+* { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--mat-sys-surface-container-lowest, #fafafa); }
-.page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
-.page-header h1 { margin: 0; font: var(--mat-sys-headline-small); }
-.page-header p { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
-.empty { text-align: center; padding: 48px 16px; color: var(--mat-sys-on-surface-variant); }
-.empty mat-icon { font-size: 48px; width: 48px; height: 48px; }
-.full-width { width: 100%; }
+body {
+  margin: 0;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { letter-spacing: -0.015em; }
+img { max-width: 100%; }
+
+// ---------- Mise en page ----------
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
+.page-header h1 { font: var(--mat-sys-headline-medium); font-weight: 700; }
+.page-header p { margin-top: 6px; color: var(--mat-sys-on-surface-variant); }
+.section-title { font: var(--mat-sys-title-large); font-weight: 600; margin: 36px 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
 .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
 .muted { color: var(--mat-sys-on-surface-variant); }
-.snack-error { --mdc-snackbar-container-color: #b71c1c; }
+.small { font: var(--mat-sys-body-small); }
+.spacer { flex: 1; }
+
+// ---------- Carte ----------
+.card {
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+.card.lift { transition: transform 0.15s, box-shadow 0.15s; }
+.card.lift:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgb(0 0 0 / 10%); }
+
+// ---------- Indicateurs (tableaux de bord, résultats) ----------
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.kpi { display: flex; flex-direction: column; gap: 2px; }
+.kpi mat-icon { color: var(--mat-sys-primary); margin-bottom: 8px; }
+.kpi strong { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.kpi span { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
+
+// ---------- Pastilles ----------
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+  font: var(--mat-sys-label-medium); font-weight: 600; white-space: nowrap;
+  background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface-variant);
+}
+.chip mat-icon { font-size: 16px; width: 16px; height: 16px; }
+.chip.primary { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.bad { background: var(--bad-bg); color: var(--bad); }
+.chip.info { background: var(--info-bg); color: var(--info); }
+
+// ---------- États vides, erreurs ----------
+.empty { text-align: center; padding: 56px 16px; color: var(--mat-sys-on-surface-variant); }
+.empty mat-icon { font-size: 52px; width: 52px; height: 52px; opacity: 0.5; }
+.empty p { margin: 8px 0 16px; }
+.error-text { color: var(--bad); }
+
+// ---------- Tableau simple ----------
+.table { width: 100%; border-collapse: collapse; }
+.table th { text-align: left; font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); padding: 10px 16px; }
+.table td { padding: 14px 16px; border-top: 1px solid var(--mat-sys-outline-variant); }
+.table tr.clickable { cursor: pointer; }
+.table tr.clickable:hover td { background: var(--mat-sys-surface-container); }
+
+// ---------- Zone de dépôt de fichier (label + input caché) ----------
+.file-drop {
+  flex: 1; min-width: 220px; display: flex; align-items: center; gap: 10px; padding: 16px; cursor: pointer;
+  border: 2px dashed var(--mat-sys-outline-variant); border-radius: 14px; color: var(--mat-sys-on-surface-variant);
+}
+.file-drop:hover { border-color: var(--mat-sys-primary); }
+.file-drop.chosen { border-style: solid; border-color: var(--mat-sys-primary); color: var(--mat-sys-on-surface); }
+
+.full-width { width: 100%; }
