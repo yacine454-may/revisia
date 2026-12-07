@@ -12,7 +12,8 @@ target/
 .settings/
 
 # Fichiers déposés (PDF, images) : stockage local, jamais versionné
-storage/
+/storage/
+**/.revisia/storage/
 
 # Frontend
 node_modules/
