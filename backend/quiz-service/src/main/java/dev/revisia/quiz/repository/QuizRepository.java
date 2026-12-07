@@ -17,4 +17,7 @@ public interface QuizRepository extends JpaRepository<Quiz, Long> {
 
     /** Anti double-clic : une seule génération en cours par cours et par enseignant. */
     boolean existsByCourseIdAndTeacherIdAndStatus(Long courseId, Long teacherId, QuizStatus status);
+
+    /** Utilisé par course-service avant de supprimer un cours. */
+    long countByCourseId(Long courseId);
 }

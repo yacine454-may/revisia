@@ -1,7 +1,8 @@
 package dev.revisia.common.graphql;
 
 import dev.revisia.common.error.ApiException;
-import dev.revisia.common.security.CurrentUserArgumentResolver;
+import dev.revisia.common.security.CurrentUser;
+import dev.revisia.common.security.JwtVerifier;
 import graphql.GraphQLError;
 import graphql.GraphqlErrorBuilder;
 import graphql.schema.DataFetchingEnvironment;
@@ -20,15 +21,12 @@ import java.util.Map;
 /** Active seulement dans les services qui utilisent GraphQL (quiz-service, attempt-service). */
 public class GraphQlSecurityConfig {
 
-    /** Place l'utilisateur courant (en-têtes X-User-* de la gateway) dans le contexte GraphQL. */
+    /** Place l'utilisateur du JWT (vérifié ici, par le service lui-même) dans le contexte GraphQL. */
     @Bean
-    WebGraphQlInterceptor currentUserInterceptor() {
+    WebGraphQlInterceptor currentUserInterceptor(JwtVerifier jwt) {
         return (request, chain) -> {
-            HttpHeaders h = request.getHeaders();
-            String id = h.getFirst(CurrentUserArgumentResolver.USER_ID);
-            if (id != null) {
-                var user = CurrentUserArgumentResolver.fromHeaders(id,
-                        h.getFirst(CurrentUserArgumentResolver.USER_ROLE), h.getFirst(CurrentUserArgumentResolver.USER_NAME));
+            CurrentUser user = jwt.verify(request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
+            if (user != null) {
                 request.configureExecutionInput((input, builder) ->
                         builder.graphQLContext(Map.of("currentUser", user)).build());
             }

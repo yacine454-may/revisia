@@ -19,16 +19,17 @@ export class AuthService {
   readonly user = computed(() => this.session()?.user ?? null);
   readonly token = computed(() => this.session()?.token ?? null);
   readonly isTeacher = computed(() => this.user()?.role === 'TEACHER');
+  readonly isAdmin = computed(() => this.user()?.role === 'ADMIN');
   /** Page d'accueil selon le rôle. */
-  readonly homeUrl = computed(() => (this.isTeacher() ? '/teacher/quizzes' : '/student/quizzes'));
+  readonly homeUrl = computed(() => (this.isAdmin() ? '/admin' : this.isTeacher() ? '/teacher/quizzes' : '/student/quizzes'));
 
   login(email: string, password: string): Observable<AuthResponse> {
     return this.authenticate('login', { email, password });
   }
 
-  /** L'inscription crée toujours un compte étudiant. */
-  register(name: string, email: string, password: string): Observable<AuthResponse> {
-    return this.authenticate('register', { name, email, password });
+  /** Inscription : l'utilisateur choisit son rôle. Un enseignant n'est pas connecté : il attend l'accord de l'admin. */
+  register(name: string, email: string, password: string, role: Role): Observable<AuthResponse> {
+    return this.authenticate('register', { name, email, password, role });
   }
 
   logout(): void {
@@ -43,10 +44,11 @@ export class AuthService {
   }
 
   private authenticate(action: 'login' | 'register', body: object): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`/api/auth/${action}`, body).pipe(tap((response) => this.save(response)));
+    return this.http.post<AuthResponse>(`/api/auth/${action}`, body).pipe(tap((response) => response.token && this.save(response)));
   }
 
-  private save(response: AuthResponse): void {
+  /** Enregistre une nouvelle session (connexion, ou nouveau JWT après une modification du profil). */
+  save(response: AuthResponse): void {
     const expiresAt = Date.now() + response.expiresInSeconds * 1000;
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...response, expiresAt }));
     this.session.set(response);
@@ -76,10 +78,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   );
 };
 
-/** Route réservée à un rôle. Confort d'affichage seulement : le backend vérifie aussi. */
-export const roleGuard = (role: Role): CanActivateFn => () => {
+/** Route réservée aux utilisateurs connectés, et à un rôle s'il est donné. Le backend vérifie aussi. */
+export const roleGuard = (role?: Role): CanActivateFn => () => {
   const auth = inject(AuthService);
   const router = inject(Router);
   if (!auth.user()) return router.parseUrl('/login');
-  return auth.user()!.role === role || router.parseUrl(auth.homeUrl());
+  return !role || auth.user()!.role === role || router.parseUrl(auth.homeUrl());
 };

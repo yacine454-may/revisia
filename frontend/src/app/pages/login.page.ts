@@ -7,8 +7,9 @@ import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { errorMessage } from '../core/api';
 import { AuthService } from '../core/auth';
+import { Role } from '../core/models';
 
-/** [FRONTEND - page] Connexion ou inscription (l'inscription crée un compte étudiant). */
+/** [FRONTEND - page] Connexion ou inscription (l'utilisateur choisit : étudiant ou enseignant). */
 @Component({
   selector: 'app-login-page',
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
@@ -26,10 +27,18 @@ import { AuthService } from '../core/auth';
 
       <section class="panel">
         <form class="card form" (ngSubmit)="submit()">
-          <h2>{{ registering() ? 'Créer un compte étudiant' : 'Connexion' }}</h2>
+          <h2>{{ registering() ? 'Créer un compte' : 'Connexion' }}</h2>
           <p class="muted">{{ registering() ? 'Quelques secondes suffisent.' : 'Heureux de vous revoir !' }}</p>
 
           @if (registering()) {
+            <div class="roles" role="radiogroup" aria-label="Je suis">
+              @for (r of roles; track r.value) {
+                <button type="button" class="role" [class.selected]="role() === r.value" (click)="role.set(r.value)"
+                        role="radio" [attr.aria-checked]="role() === r.value">
+                  <mat-icon>{{ r.icon }}</mat-icon><strong>{{ r.label }}</strong><span>{{ r.hint }}</span>
+                </button>
+              }
+            </div>
             <mat-form-field appearance="outline">
               <mat-label>Nom complet</mat-label>
               <input matInput name="name" [(ngModel)]="name" autocomplete="name" />
@@ -47,22 +56,20 @@ import { AuthService } from '../core/auth';
           </mat-form-field>
 
           @if (error()) { <p class="error-text" role="alert">{{ error() }}</p> }
+          @if (info()) { <p class="info" role="status">{{ info() }}</p> }
           <button mat-flat-button type="submit" [disabled]="!valid() || loading()">
             {{ loading() ? 'Un instant…' : registering() ? 'Créer mon compte' : 'Se connecter' }}
           </button>
-          <button mat-button type="button" (click)="registering.set(!registering()); error.set('')">
+          <button mat-button type="button" (click)="registering.set(!registering()); error.set(''); info.set('')">
             {{ registering() ? 'Déjà inscrit ? Se connecter' : "Pas encore de compte ? S'inscrire" }}
           </button>
-
-          @if (!registering()) {
-            <div class="demo">
-              <span class="muted small">Comptes de démonstration (mot de passe <code>revisia123</code>)</span>
-              <div class="row">
-                <button mat-stroked-button type="button" (click)="demo('prof1@revisia.dev')"><mat-icon>co_present</mat-icon> Enseignant</button>
-                <button mat-stroked-button type="button" (click)="demo('etudiant@revisia.dev')"><mat-icon>person</mat-icon> Étudiant</button>
-              </div>
-            </div>
+          @if (registering() && role() === 'TEACHER') {
+            <p class="muted small center">Un compte enseignant doit être validé par l'administrateur avant la première connexion.</p>
           }
+          @if (!registering()) {
+            <p class="muted small center">Mot de passe oublié ? Demandez à l'administrateur de vous en attribuer un nouveau.</p>
+          }
+
         </form>
       </section>
     </div>
@@ -83,8 +90,15 @@ import { AuthService } from '../core/auth';
     h2 { font: var(--mat-sys-headline-small); font-weight: 700; }
     .form > .muted { margin-bottom: 18px; }
     .form > button { height: 46px; }
-    .demo { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--mat-sys-outline-variant); display: flex; flex-direction: column; gap: 10px; }
-    .demo .row button { flex: 1; }
+    .info { padding: 12px 14px; border-radius: 12px; background: var(--ok-bg); color: var(--ok); }
+    .center { text-align: center; }
+    .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .role { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; text-align: left; cursor: pointer;
+            border: 1.5px solid var(--mat-sys-outline-variant); border-radius: 14px; background: none; color: inherit; font: inherit; }
+    .role:hover { border-color: var(--mat-sys-primary); }
+    .role.selected { border-color: var(--mat-sys-primary); background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+    .role mat-icon { margin-bottom: 6px; color: var(--mat-sys-primary); }
+    .role span { font: var(--mat-sys-body-small); opacity: 0.8; }
     @media (max-width: 860px) {
       .login { grid-template-columns: 1fr; }
       .hero { padding: 32px 20px; gap: 18px; }
@@ -96,12 +110,19 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  protected readonly roles: { value: Role; label: string; hint: string; icon: string }[] = [
+    { value: 'STUDENT', label: 'Étudiant', hint: 'Je passe des quiz', icon: 'school' },
+    { value: 'TEACHER', label: 'Enseignant', hint: 'Je crée des quiz', icon: 'co_present' },
+  ];
+
   protected readonly registering = signal(false);
+  protected readonly role = signal<Role>('STUDENT');
   protected readonly name = signal('');
   protected readonly email = signal('');
   protected readonly password = signal('');
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  protected readonly info = signal('');
 
   /** Mêmes règles que le backend : e-mail valide, 8 caractères à l'inscription, nom obligatoire. */
   protected readonly valid = computed(() =>
@@ -109,19 +130,25 @@ export class LoginPage {
     && this.password().length >= (this.registering() ? 8 : 1)
     && (!this.registering() || this.name().trim() !== ''));
 
-  protected demo(email: string): void {
-    this.email.set(email);
-    this.password.set('revisia123');
-  }
-
   protected submit(): void {
     const request = this.registering()
-      ? this.auth.register(this.name(), this.email(), this.password())
+      ? this.auth.register(this.name(), this.email(), this.password(), this.role())
       : this.auth.login(this.email(), this.password());
     this.loading.set(true);
     this.error.set('');
+    this.info.set('');
     request.subscribe({
-      next: () => this.router.navigateByUrl(this.auth.homeUrl()),
+      next: (response) => {
+        if (response.token) {
+          this.router.navigateByUrl(this.auth.homeUrl());
+          return;
+        }
+        // Enseignant : compte créé mais en attente de l'accord de l'administrateur.
+        this.loading.set(false);
+        this.registering.set(false);
+        this.password.set('');
+        this.info.set("Demande envoyée : l'administrateur doit valider votre compte enseignant. Vous pourrez vous connecter ensuite.");
+      },
       error: (e) => {
         this.error.set(errorMessage(e));
         this.loading.set(false);

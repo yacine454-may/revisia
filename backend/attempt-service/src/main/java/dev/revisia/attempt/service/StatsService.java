@@ -11,8 +11,12 @@ import dev.revisia.grpc.quiz.QuestionKey;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /** Statistiques du tableau de bord enseignant (exposées en GraphQL). */
 @Service
@@ -32,12 +36,47 @@ public class StatsService {
                             List<QuestionStat> mostMissed) {
     }
 
+    /** Une note du bulletin. */
+    public record Grade(Long quizId, String quizTitle, int score, int total, double grade20, Instant submittedAt) {
+    }
+
+    /** Bulletin d'un étudiant : ses notes aux quiz de l'enseignant et sa moyenne. */
+    public record StudentBulletin(Long studentId, double average, int quizCount, List<Grade> grades) {
+    }
+
     private final AttemptRepository attempts;
     private final QuizAnswerKeyClient answerKeys;
 
     public StatsService(AttemptRepository attempts, QuizAnswerKeyClient answerKeys) {
         this.attempts = attempts;
         this.answerKeys = answerKeys;
+    }
+
+    /** Bulletins de tous les étudiants ayant passé au moins un des quiz donnés (quiz de l'enseignant uniquement). */
+    @Transactional(readOnly = true)
+    public List<StudentBulletin> bulletins(CurrentUser teacher, List<Long> quizIds) {
+        teacher.requireTeacher();
+        for (Long quizId : quizIds) {
+            if (answerKeys.answerKey(quizId).getTeacherId() != teacher.id()) {
+                throw ApiException.forbidden("Le quiz " + quizId + " appartient à un autre enseignant.");
+            }
+        }
+        return bulletinsOf(attempts.findByQuizIdInOrderBySubmittedAtAsc(quizIds));
+    }
+
+    /** Calcul pur : regroupe les tentatives par étudiant, moyenne sur 20 arrondie au dixième. */
+    static List<StudentBulletin> bulletinsOf(List<Attempt> list) {
+        Map<Long, List<Attempt>> byStudent = new TreeMap<>();
+        for (Attempt a : list) byStudent.computeIfAbsent(a.getStudentId(), id -> new ArrayList<>()).add(a);
+        return byStudent.entrySet().stream()
+                .map(e -> {
+                    List<Grade> grades = e.getValue().stream()
+                            .map(a -> new Grade(a.getQuizId(), a.getQuizTitle(), a.getScore(), a.getTotal(), a.grade20(), a.getSubmittedAt()))
+                            .toList();
+                    double average = round1(grades.stream().mapToDouble(Grade::grade20).average().orElse(0));
+                    return new StudentBulletin(e.getKey(), average, grades.size(), grades);
+                })
+                .toList();
     }
 
     @Transactional(readOnly = true)

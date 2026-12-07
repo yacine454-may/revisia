@@ -22,3 +22,6 @@ dist/
 
 # Secrets locaux éventuels
 .env
+
+# Documents d'explication (backend, frontend, base de données...) : gardés en local, jamais publiés
+/explications/

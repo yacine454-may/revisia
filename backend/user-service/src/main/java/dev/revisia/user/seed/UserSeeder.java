@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +26,7 @@ import java.util.Random;
  * Mot de passe de tous les comptes de démo : {@value #DEMO_PASSWORD}. Étudiant de démo : etudiant@revisia.dev.
  */
 @Component
+@Order(5) // avant AdminSeeder : les comptes de démo gardent les ids 1 à 43
 public class UserSeeder implements ApplicationRunner {
 
     public static final String DEMO_PASSWORD = "revisia123";

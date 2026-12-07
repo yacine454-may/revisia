@@ -48,10 +48,14 @@ public class QuizAnswerKeyGrpcService extends QuizAnswerKeyServiceGrpc.QuizAnswe
             QuestionKey.Builder qk = QuestionKey.newBuilder()
                     .setQuestionId(q.getId())
                     .setStatement(q.getStatement())
-                    .setExplanation(q.getExplanation() == null ? "" : q.getExplanation());
+                    .setExplanation(q.getExplanation() == null ? "" : q.getExplanation())
+                    .setType(q.getType().name());
             for (Choice c : q.getChoices()) {
                 qk.addChoices(ChoiceInfo.newBuilder().setChoiceId(c.getId()).setText(c.getText()));
-                if (c.isCorrect()) qk.setCorrectChoiceId(c.getId());
+                if (c.isCorrect()) {
+                    if (qk.getCorrectChoiceIdsCount() == 0) qk.setCorrectChoiceId(c.getId());
+                    qk.addCorrectChoiceIds(c.getId());
+                }
             }
             key.addQuestions(qk);
         }

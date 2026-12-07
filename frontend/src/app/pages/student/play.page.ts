@@ -31,11 +31,12 @@ import { DIFFICULTY_LABELS, StudentQuiz } from '../../core/models';
         <section class="card question">
           <span class="muted small">Question {{ i + 1 }}</span>
           <h3>{{ question.statement }}</h3>
+          @if (question.type === 'MULTIPLE_CHOICE') { <p class="chip info multi"><mat-icon>checklist</mat-icon> Plusieurs réponses possibles</p> }
           @if (question.imageUrl) { <img [src]="question.imageUrl" alt="Illustration de la question" /> }
           <div class="choices">
             @for (choice of question.choices; track choice.id; let j = $index) {
-              <button type="button" class="choice" [class.selected]="answers()[question.id] === choice.id"
-                      (click)="choose(question.id, choice.id)">
+              <button type="button" class="choice" [class.selected]="isChosen(question.id, choice.id)"
+                      (click)="choose(question, choice.id)">
                 <span class="letter">{{ letters[j] }}</span>{{ choice.text }}
               </button>
             }
@@ -72,6 +73,7 @@ import { DIFFICULTY_LABELS, StudentQuiz } from '../../core/models';
               background: var(--mat-sys-surface-container-high); }
     .selected .letter { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     footer { margin-top: 24px; }
+    .multi { margin: -6px 0 12px; }
   `,
 })
 export class PlayPage {
@@ -87,18 +89,26 @@ export class PlayPage {
   protected readonly letters = 'ABCDEF';
   protected readonly message = errorMessage;
 
-  /** Réponses choisies : id de question → id de réponse. */
-  protected readonly answers = signal<Record<number, number>>({});
-  protected readonly answeredCount = computed(() => Object.keys(this.answers()).length);
+  /** Réponses choisies : id de question → ids des réponses cochées. */
+  protected readonly answers = signal<Record<number, number[]>>({});
+  protected readonly answeredCount = computed(() => Object.values(this.answers()).filter((ids) => ids.length).length);
   protected readonly submitting = signal(false);
 
-  protected choose(questionId: number, choiceId: number): void {
-    this.answers.update((a) => ({ ...a, [questionId]: choiceId }));
+  protected isChosen(questionId: number, choiceId: number): boolean {
+    return this.answers()[questionId]?.includes(choiceId) ?? false;
+  }
+
+  /** Plusieurs bonnes réponses : on coche / décoche ; sinon la réponse choisie remplace la précédente. */
+  protected choose(question: StudentQuiz['questions'][number], choiceId: number): void {
+    const current = this.answers()[question.id] ?? [];
+    const next = question.type !== 'MULTIPLE_CHOICE' ? [choiceId]
+      : current.includes(choiceId) ? current.filter((id) => id !== choiceId) : [...current, choiceId];
+    this.answers.update((a) => ({ ...a, [question.id]: next }));
   }
 
   protected submit(quiz: StudentQuiz): void {
     this.submitting.set(true);
-    const answers = quiz.questions.map((q) => ({ questionId: q.id, choiceId: this.answers()[q.id] ?? null }));
+    const answers = quiz.questions.map((q) => ({ questionId: q.id, choiceIds: this.answers()[q.id] ?? [] }));
     this.api.submitAttempt(quiz.id, answers).subscribe({
       next: () => this.router.navigate(['/student/quizzes', quiz.id, 'result']),
       error: (e) => {

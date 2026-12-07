@@ -44,14 +44,16 @@ const LEVELS = {
           <h3>{{ q.statement }}</h3>
           <ul>
             @for (c of q.choices; track c.id) {
-              <li [class.right]="c.id === q.correctChoiceId" [class.wrong]="c.id === q.chosenChoiceId && !q.correct">
+              <li [class.right]="q.correctChoiceIds.includes(c.id)" [class.wrong]="q.chosenChoiceIds.includes(c.id) && !q.correctChoiceIds.includes(c.id)">
                 {{ c.text }}
-                @if (c.id === q.correctChoiceId) { <span class="chip ok">bonne réponse</span> }
-                @else if (c.id === q.chosenChoiceId) { <span class="chip bad">votre réponse</span> }
+                <span class="tags">
+                  @if (q.chosenChoiceIds.includes(c.id)) { <span class="chip" [class.ok]="q.correctChoiceIds.includes(c.id)" [class.bad]="!q.correctChoiceIds.includes(c.id)">votre réponse</span> }
+                  @if (q.correctChoiceIds.includes(c.id)) { <span class="chip ok">bonne réponse</span> }
+                </span>
               </li>
             }
           </ul>
-          @if (q.chosenChoiceId === null) { <p class="muted small">Vous n'avez pas répondu à cette question.</p> }
+          @if (!q.chosenChoiceIds.length) { <p class="muted small">Vous n'avez pas répondu à cette question.</p> }
           @if (q.explanation) { <p class="explanation"><mat-icon>lightbulb</mat-icon>{{ q.explanation }}</p> }
           @if (!q.correct) { <app-streaming-explanation [question]="q.statement" [context]="contextFor(q)" /> }
         </section>
@@ -80,6 +82,7 @@ const LEVELS = {
          background: var(--mat-sys-surface-container); }
     li.right { background: var(--ok-bg); font-weight: 600; }
     li.wrong { background: var(--bad-bg); }
+    .tags { display: flex; gap: 6px; }
     .explanation { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--warn-bg); }
     .explanation mat-icon { color: var(--warn); flex: none; }
   `,
@@ -97,8 +100,8 @@ export class ResultPage {
 
   /** Contexte donné à l'IA : la réponse de l'étudiant, la bonne réponse et l'explication validée par l'enseignant. */
   protected contextFor(q: CorrectedQuestion): string {
-    const text = (id: number | null) => q.choices.find((c) => c.id === id)?.text ?? 'aucune réponse';
-    return `Réponse de l'étudiant : ${text(q.chosenChoiceId)}. Bonne réponse : ${text(q.correctChoiceId)}. `
+    const texts = (ids: number[]) => q.choices.filter((c) => ids.includes(c.id)).map((c) => c.text).join(' ; ') || 'aucune réponse';
+    return `Réponse de l'étudiant : ${texts(q.chosenChoiceIds)}. Bonne(s) réponse(s) : ${texts(q.correctChoiceIds)}. `
       + `Explication de l'enseignant : ${q.explanation || 'aucune'}. `
       + `Explique pourquoi la bonne réponse est correcte et pourquoi celle de l'étudiant ne l'est pas.`;
   }

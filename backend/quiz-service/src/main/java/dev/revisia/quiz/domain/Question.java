@@ -14,6 +14,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +32,9 @@ public class Question {
     @JoinColumn(name = "quiz_id")
     private Quiz quiz;
 
+    /** Stocké en texte (VARCHAR) : on peut ajouter un type sans modifier la colonne. */
     @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false, length = 24)
     private QuestionType type = QuestionType.SINGLE_CHOICE;
 
@@ -88,5 +92,6 @@ public class Question {
     public void setStatement(String statement) { this.statement = statement; }
     public void setExplanation(String explanation) { this.explanation = explanation; }
     public void setImageFile(String imageFile) { this.imageFile = imageFile; }
+    public void setType(QuestionType type) { this.type = type; }
     void setPosition(int position) { this.position = position; }
 }

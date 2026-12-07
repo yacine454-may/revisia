@@ -6,15 +6,6 @@ spring:
     gateway:
       server:
         webflux:
-          # Filtres appliqués à TOUTES les routes.
-          default-filters:
-            # Sécurité : un client ne doit jamais pouvoir se faire passer pour un autre utilisateur
-            # en envoyant lui-même ces en-têtes. On les supprime ; seule la gateway les ajoute
-            # (après vérification du JWT : security/JwtAuthenticationFilter).
-            - RemoveRequestHeader=X-User-Id
-            - RemoveRequestHeader=X-User-Role
-            - RemoveRequestHeader=X-User-Name
-
           # CORS : autorise le frontend Angular en dev. Géré ici, une seule fois, et pas dans chaque service.
           globalcors:
             cors-configurations:
@@ -32,7 +23,7 @@ spring:
             - id: user-service
               uri: lb://user-service
               predicates:
-                - Path=/api/auth/**,/api/users/**,/api/media/avatars/**
+                - Path=/api/auth/**,/api/users/**,/api/admin/**,/api/media/avatars/**
 
             - id: course-service
               uri: lb://course-service

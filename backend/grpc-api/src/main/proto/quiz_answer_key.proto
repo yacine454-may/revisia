@@ -31,8 +31,10 @@ message QuestionKey {
   int64 question_id = 1;
   string statement = 2;
   string explanation = 3;
-  int64 correct_choice_id = 4;
+  int64 correct_choice_id = 4;            // première bonne réponse (QCM, Vrai/Faux)
   repeated ChoiceInfo choices = 5;
+  string type = 6;                        // SINGLE_CHOICE, MULTIPLE_CHOICE ou TRUE_FALSE
+  repeated int64 correct_choice_ids = 7;  // toutes les bonnes réponses (plusieurs pour MULTIPLE_CHOICE)
 }
 
 message ChoiceInfo {

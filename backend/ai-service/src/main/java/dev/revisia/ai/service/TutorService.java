@@ -21,7 +21,9 @@ public class TutorService {
     public Flux<String> explain(ExplainRequest request) {
         StringBuilder prompt = new StringBuilder()
                 .append("Explique de façon pédagogique et progressive, en ").append(request.language())
-                .append(", avec un exemple si utile :\n").append(request.question().strip());
+                .append(", avec un exemple si utile, en quelques paragraphes courts.")
+                .append(" Réponds en texte simple, sans Markdown (pas d'astérisques, de titres ni d'émojis) :\n")
+                .append(request.question().strip());
         if (request.context() != null && !request.context().isBlank()) {
             prompt.append("\n\nAppuie-toi sur cet extrait de cours :\n<<<\n")
                     .append(textLimiter.limit(request.context()))

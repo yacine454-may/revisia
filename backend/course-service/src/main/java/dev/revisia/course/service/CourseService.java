@@ -3,6 +3,7 @@ package dev.revisia.course.service;
 import dev.revisia.common.error.ApiException;
 import dev.revisia.common.security.CurrentUser;
 import dev.revisia.common.storage.FileStorage;
+import dev.revisia.course.client.QuizClient;
 import dev.revisia.course.domain.Course;
 import dev.revisia.course.dto.CourseDto;
 import dev.revisia.course.repository.CourseRepository;
@@ -23,11 +24,40 @@ public class CourseService {
     private final CourseRepository courses;
     private final FileStorage storage;
     private final PdfTextExtractor extractor;
+    private final QuizClient quizClient;
 
-    public CourseService(CourseRepository courses, FileStorage storage, PdfTextExtractor extractor) {
+    public CourseService(CourseRepository courses, FileStorage storage, PdfTextExtractor extractor, QuizClient quizClient) {
         this.courses = courses;
         this.storage = storage;
         this.extractor = extractor;
+        this.quizClient = quizClient;
+    }
+
+    /** Modifier le titre et la description d'un de ses cours. */
+    @Transactional
+    public CourseDto update(CurrentUser teacher, long id, String title, String description) {
+        Course course = findOwned(teacher, id);
+        if (title == null || title.isBlank()) throw ApiException.badRequest("Le titre est obligatoire.");
+        course.setTitle(title.strip());
+        course.setDescription(description == null || description.isBlank() ? null : description.strip());
+        return CourseDto.from(course);
+    }
+
+    /**
+     * Supprimer un de ses cours. Refusé si des quiz ont été créés à partir de ce cours (les étudiants ont pu les passer) :
+     * l'enseignant supprime d'abord ses brouillons ; un cours qui a des quiz publiés est conservé.
+     */
+    @Transactional
+    public void delete(CurrentUser teacher, long id) {
+        Course course = findOwned(teacher, id);
+        long quizzes = quizClient.countQuizzes(id);
+        if (quizzes > 0) {
+            throw ApiException.conflict("Ce cours a " + quizzes + " quiz : supprimez d'abord les brouillons. "
+                    + "Un cours dont un quiz est publié ne peut pas être supprimé.");
+        }
+        courses.delete(course);
+        storage.delete(PDF_FOLDER, course.getPdfFile());
+        storage.delete(COVER_FOLDER, course.getCoverFile());
     }
 
     @Transactional(readOnly = true)

@@ -5,8 +5,11 @@ import dev.revisia.grpc.quiz.AnswerKey;
 import dev.revisia.grpc.quiz.AnswerKeyRequest;
 import dev.revisia.grpc.quiz.ListPublishedRequest;
 import dev.revisia.grpc.quiz.QuizAnswerKeyServiceGrpc;
+import io.grpc.Metadata;
 import io.grpc.Status;
 import io.grpc.StatusRuntimeException;
+import io.grpc.stub.MetadataUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.grpc.client.GrpcChannelFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -16,15 +19,21 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Client gRPC du corrigé (quiz-service). Le canal "quiz" est configuré dans config-repo/attempt-service.yml
- * (spring.grpc.client.channels.quiz.address).
+ * (spring.grpc.client.channels.quiz.address). Chaque appel porte le secret interne (métadonnée x-internal-token) :
+ * sans lui, quiz-service refuse de donner les bonnes réponses.
  */
 @Component
 public class QuizAnswerKeyClient {
 
+    private static final Metadata.Key<String> TOKEN = Metadata.Key.of("x-internal-token", Metadata.ASCII_STRING_MARSHALLER);
+
     private final QuizAnswerKeyServiceGrpc.QuizAnswerKeyServiceBlockingStub stub;
 
-    public QuizAnswerKeyClient(GrpcChannelFactory channels) {
-        this.stub = QuizAnswerKeyServiceGrpc.newBlockingStub(channels.createChannel("quiz"));
+    public QuizAnswerKeyClient(GrpcChannelFactory channels, @Value("${revisia.internal.secret}") String internalSecret) {
+        Metadata headers = new Metadata();
+        headers.put(TOKEN, internalSecret);
+        this.stub = QuizAnswerKeyServiceGrpc.newBlockingStub(channels.createChannel("quiz"))
+                .withInterceptors(MetadataUtils.newAttachHeadersInterceptor(headers));
     }
 
     public AnswerKey answerKey(long quizId) {

@@ -34,4 +34,10 @@ public class StatsGraphQlController {
     public List<QuizStats> quizzesStats(@ContextValue CurrentUser currentUser, @Argument List<Long> quizIds) {
         return quizIds.stream().map(id -> statsService.quizStats(currentUser, id)).toList();
     }
+
+    /** Bulletins : pour chaque étudiant, ses notes aux quiz donnés et sa moyenne. */
+    @QueryMapping
+    public List<StatsService.StudentBulletin> bulletins(@ContextValue CurrentUser currentUser, @Argument List<Long> quizIds) {
+        return statsService.bulletins(currentUser, quizIds);
+    }
 }

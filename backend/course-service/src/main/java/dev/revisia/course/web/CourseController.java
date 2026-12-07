@@ -12,7 +12,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -60,6 +62,22 @@ public class CourseController {
                             @RequestPart("pdf") MultipartFile pdf,
                             @RequestPart(value = "cover", required = false) MultipartFile cover) {
         return courseService.create(user, title, description, pdf, cover);
+    }
+
+    public record CourseUpdate(String title, String description) {
+    }
+
+    /** Modifier le titre et la description. */
+    @PutMapping("/api/courses/{id}")
+    public CourseDto update(CurrentUser user, @PathVariable long id, @RequestBody CourseUpdate body) {
+        return courseService.update(user, id, body.title(), body.description());
+    }
+
+    /** Supprimer un cours (refusé s'il a des quiz). */
+    @DeleteMapping("/api/courses/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(CurrentUser user, @PathVariable long id) {
+        courseService.delete(user, id);
     }
 
     @PutMapping(value = "/api/courses/{id}/cover", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

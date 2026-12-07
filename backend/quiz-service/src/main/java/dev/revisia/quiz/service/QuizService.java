@@ -8,6 +8,7 @@ import dev.revisia.quiz.client.AiClient.GeneratedQuiz;
 import dev.revisia.quiz.client.CourseClient;
 import dev.revisia.quiz.client.CourseClient.CourseText;
 import dev.revisia.quiz.domain.Question;
+import dev.revisia.quiz.domain.QuestionType;
 import dev.revisia.quiz.domain.Quiz;
 import dev.revisia.quiz.domain.QuizStatus;
 import dev.revisia.quiz.dto.QuizInputs.ChoiceInput;
@@ -132,7 +133,7 @@ public class QuizService {
         List<ChoiceInput> choices = IntStream.range(0, texts.size())
                 .mapToObj(i -> new ChoiceInput(texts.get(i), i == g.correctIndex()))
                 .toList();
-        return new QuestionInput(g.statement(), g.explanation(), choices);
+        return new QuestionInput(g.statement(), g.explanation(), choices, QuestionType.SINGLE_CHOICE); // l'IA produit des QCM
     }
 
     // ===================== Relecture (enseignant) =====================
@@ -160,6 +161,7 @@ public class QuizService {
     public TeacherQuestion updateQuestion(CurrentUser teacher, long questionId, QuestionInput input) {
         Question question = editableQuestion(teacher, questionId);
         QuestionRules.validate(input);
+        question.setType(input.type());
         question.setStatement(input.statement().strip());
         question.setExplanation(input.explanation());
         question.replaceChoices(QuestionRules.toChoices(input));
@@ -172,6 +174,7 @@ public class QuizService {
         Quiz quiz = editable(teacher, quizId);
         QuestionRules.validate(input);
         Question question = new Question(input.statement().strip(), input.explanation(), false);
+        question.setType(input.type());
         question.replaceChoices(QuestionRules.toChoices(input));
         quiz.addQuestion(question);
         quizzes.flush();
@@ -239,6 +242,11 @@ public class QuizService {
         Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> ApiException.notFound("Quiz introuvable."));
         quiz.getQuestions().forEach(q -> q.getChoices().size()); // charge les choix dans la transaction
         return quiz;
+    }
+
+    @Transactional(readOnly = true)
+    public long countByCourse(long courseId) {
+        return quizzes.countByCourseId(courseId);
     }
 
     @Transactional(readOnly = true)

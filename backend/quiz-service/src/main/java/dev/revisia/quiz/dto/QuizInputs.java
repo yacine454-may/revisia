@@ -1,6 +1,7 @@
 package dev.revisia.quiz.dto;
 
 import dev.revisia.quiz.domain.Difficulty;
+import dev.revisia.quiz.domain.QuestionType;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -24,8 +25,12 @@ public final class QuizInputs {
         }
     }
 
-    /** Création / modification d'une question pendant la relecture (GraphQL). */
-    public record QuestionInput(String statement, String explanation, List<ChoiceInput> choices) {
+    /** Création / modification d'une question pendant la relecture (GraphQL). Type absent = QCM à une réponse. */
+    public record QuestionInput(String statement, String explanation, List<ChoiceInput> choices, QuestionType type) {
+
+        public QuestionInput {
+            if (type == null) type = QuestionType.SINGLE_CHOICE;
+        }
     }
 
     public record ChoiceInput(String text, boolean correct) {

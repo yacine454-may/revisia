@@ -52,6 +52,42 @@ class GraderAndStatsTest {
     }
 
     @Test
+    void multipleChoiceNeedsExactlyTheCorrectAnswers() {
+        QuestionKey multi = QuestionKey.newBuilder().setQuestionId(30).setStatement("Q30").setType("MULTIPLE_CHOICE")
+                .setCorrectChoiceId(301).addCorrectChoiceIds(301).addCorrectChoiceIds(303)
+                .addChoices(ChoiceInfo.newBuilder().setChoiceId(301).setText("a"))
+                .addChoices(ChoiceInfo.newBuilder().setChoiceId(302).setText("b"))
+                .addChoices(ChoiceInfo.newBuilder().setChoiceId(303).setText("c")).build();
+        AnswerKey key = AnswerKey.newBuilder().setQuizId(2).setTitle("M").setTeacherId(1).setPublished(true).addQuestions(multi).build();
+
+        assertThat(Grader.grade(key, List.of(new AnswerInput(30L, null, List.of(303L, 301L)))).get(0).isCorrect()).isTrue();
+        assertThat(Grader.grade(key, List.of(new AnswerInput(30L, null, List.of(301L)))).get(0).isCorrect()).isFalse();
+        assertThat(Grader.grade(key, List.of(new AnswerInput(30L, null, List.of(301L, 302L, 303L)))).get(0).isCorrect()).isFalse();
+        assertThat(Grader.grade(key, List.of(new AnswerInput(30L, null, List.of(301L, 303L)))).get(0).getChosenIds())
+                .containsExactly(301L, 303L);
+        // Une question à une seule réponse refuse plusieurs réponses cochées.
+        assertThatThrownBy(() -> Grader.grade(KEY, List.of(new AnswerInput(10L, null, List.of(100L, 101L)))))
+                .isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void bulletinGroupsGradesByStudent() {
+        Attempt a1 = new Attempt(1L, 4L, "Quiz 1");
+        Grader.grade(KEY, List.of(new AnswerInput(10L, 101L), new AnswerInput(20L, 202L))).forEach(a1::addAnswer); // 20/20
+        Attempt a2 = new Attempt(2L, 4L, "Quiz 2");
+        Grader.grade(KEY, List.of(new AnswerInput(10L, 101L))).forEach(a2::addAnswer);                           // 10/20
+        Attempt a3 = new Attempt(1L, 5L, "Quiz 1");
+        Grader.grade(KEY, List.of()).forEach(a3::addAnswer);                                                      // 0/20
+
+        List<StatsService.StudentBulletin> bulletins = StatsService.bulletinsOf(List.of(a1, a2, a3));
+
+        assertThat(bulletins).extracting(StatsService.StudentBulletin::studentId).containsExactly(4L, 5L);
+        assertThat(bulletins.get(0).average()).isEqualTo(15.0);
+        assertThat(bulletins.get(0).grades()).extracting(StatsService.Grade::quizTitle).containsExactly("Quiz 1", "Quiz 2");
+        assertThat(bulletins.get(1).average()).isZero();
+    }
+
+    @Test
     void computesDashboardStats() {
         List<Attempt> list = List.of(
                 attempt(List.of(new AnswerInput(10L, 101L), new AnswerInput(20L, 202L))), // 20/20

@@ -1,9 +1,11 @@
 package dev.revisia.quiz.domain;
 
-/**
- * Type de question. v1 : QCM à une seule bonne réponse.
- * Pour ajouter le vrai/faux : nouvelle valeur ici + règle dans QuestionRules (2 choix "Vrai"/"Faux").
- */
+/** Type de question. Les règles de chaque type sont dans QuestionRules. */
 public enum QuestionType {
-    SINGLE_CHOICE
+    /** QCM à une seule bonne réponse (2 à 6 réponses). C'est le type produit par l'IA. */
+    SINGLE_CHOICE,
+    /** Plusieurs bonnes réponses possibles (2 à 6 réponses, au moins une correcte) : il faut cocher exactement les bonnes. */
+    MULTIPLE_CHOICE,
+    /** Vrai / Faux : exactement 2 réponses, une seule correcte. */
+    TRUE_FALSE
 }

@@ -41,6 +41,9 @@ revisia:
   jwt:
     secret: ${JWT_SECRET:revisia-dev-secret-a-changer-en-production-0123456789}
     validity-hours: 8
+  # Secret partagé ENTRE services : routes /internal/** et appels gRPC. Jamais envoyé au navigateur.
+  internal:
+    secret: ${INTERNAL_SECRET:revisia-internal-secret-a-changer-en-production}
   # Dossier des données locales (bases H2 + fichiers déposés). Hors du dépôt Git.
   data-dir: ${REVISIA_DATA_DIR:${user.home}/.revisia}
   storage:

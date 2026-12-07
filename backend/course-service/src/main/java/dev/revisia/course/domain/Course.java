@@ -66,4 +66,6 @@ public class Course {
     public Instant getCreatedAt() { return createdAt; }
 
     public void setCoverFile(String coverFile) { this.coverFile = coverFile; }
+    public void setTitle(String title) { this.title = title; }
+    public void setDescription(String description) { this.description = description; }
 }

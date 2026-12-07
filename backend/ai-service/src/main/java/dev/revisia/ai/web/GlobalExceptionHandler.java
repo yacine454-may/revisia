@@ -10,6 +10,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.RestClientException;
 
@@ -17,6 +19,7 @@ import java.util.stream.Collectors;
 
 /** Réponses d'erreur au format RFC 7807 (ProblemDetail), sans stacktrace. */
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE) // passe avant le gestionnaire générique du module common (erreurs IA → 502)
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);

@@ -6,6 +6,8 @@ type Query {
     quizStats(quizId: ID!): QuizStats!
     "Statistiques de plusieurs quiz d'un coup (vue d'ensemble du tableau de bord)."
     quizzesStats(quizIds: [ID!]!): [QuizStats!]!
+    "Bulletins : notes de chaque étudiant aux quiz donnés (quiz de l'enseignant connecté)."
+    bulletins(quizIds: [ID!]!): [StudentBulletin!]!
 }
 
 type QuizStats {
@@ -35,4 +37,21 @@ type QuestionStat {
     missed: Int!
     "Pourcentage d'échec (0 à 100)."
     missRate: Float!
+}
+
+type StudentBulletin {
+    studentId: ID!
+    "Moyenne sur 20 de ses notes."
+    average: Float!
+    quizCount: Int!
+    grades: [Grade!]!
+}
+
+type Grade {
+    quizId: ID!
+    quizTitle: String!
+    score: Int!
+    total: Int!
+    grade20: Float!
+    submittedAt: String!
 }

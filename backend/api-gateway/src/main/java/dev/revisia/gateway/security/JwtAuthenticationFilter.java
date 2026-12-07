@@ -1,6 +1,5 @@
 package dev.revisia.gateway.security;
 
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -20,13 +19,12 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 import javax.crypto.SecretKey;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Vérifie le JWT de chaque requête (sauf routes publiques) puis transmet l'identité aux services
- * par les en-têtes X-User-Id / X-User-Role / X-User-Name. Les services font confiance à ces en-têtes :
- * c'est pour cela que la gateway supprime d'abord ceux envoyés par le client (default-filters).
+ * Première barrière : refuse tout de suite (401) une requête sans JWT valide, avant de la router.
+ * Le jeton est transmis tel quel au service, qui le vérifie À NOUVEAU (ServiceSecurityFilter, module common) :
+ * un service appelé directement sur son port est donc protégé lui aussi.
  */
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
@@ -50,28 +48,16 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         if (isPublic(request.getMethod(), request.getPath().value())) {
             return chain.filter(exchange);
         }
-
         String header = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (header == null || !header.startsWith("Bearer ")) {
             return reject(exchange, "Authentification requise.");
         }
-        Claims claims;
         try {
-            claims = Jwts.parser().verifyWith(key).build()
-                    .parseSignedClaims(header.substring(7))
-                    .getPayload();
+            Jwts.parser().verifyWith(key).build().parseSignedClaims(header.substring(7));
         } catch (JwtException | IllegalArgumentException e) {
             return reject(exchange, "Session invalide ou expirée. Reconnectez-vous.");
         }
-
-        String name = claims.get("name", String.class);
-        ServerHttpRequest authenticated = request.mutate()
-                .header("X-User-Id", claims.getSubject())
-                .header("X-User-Role", claims.get("role", String.class))
-                // URL-encodé : les en-têtes HTTP ne supportent pas les accents.
-                .header("X-User-Name", URLEncoder.encode(name == null ? "" : name, StandardCharsets.UTF_8))
-                .build();
-        return chain.filter(exchange.mutate().request(authenticated).build());
+        return chain.filter(exchange); // l'en-tête Authorization est transmis au service
     }
 
     private Mono<Void> reject(ServerWebExchange exchange, String message) {
@@ -83,10 +69,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         return response.writeWith(Mono.just(buffer));
     }
 
-    /**
-     * APRÈS les default-filters (ordres 1..n) qui suppriment les X-User-* envoyés par le client,
-     * sinon ils supprimeraient aussi ceux que l'on ajoute ici ; AVANT l'envoi au service (Integer.MAX_VALUE).
-     */
+    /** Avant le routage vers le service (Integer.MAX_VALUE). */
     @Override
     public int getOrder() {
         return 1_000;

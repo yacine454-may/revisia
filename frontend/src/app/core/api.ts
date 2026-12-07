@@ -3,8 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { AuthService } from './auth';
 import {
-  AttemptResult, AttemptSummary, Course, Difficulty, Question, QuestionInput, QuizStats, QuizSummary,
-  StudentQuiz, TeacherQuiz, User,
+  AttemptResult, AttemptSummary, AuthResponse, Course, Difficulty, Question, QuestionInput, QuizStats, QuizSummary,
+  Role, StudentBulletin, StudentQuiz, TeacherQuiz, User,
 } from './models';
 import { streamSse } from './sse';
 
@@ -26,6 +26,48 @@ export class Api {
     return this.http.put<User>('/api/users/me/avatar', formData({ file }));
   }
 
+  /** Nom et e-mail. Le backend renvoie un nouveau JWT (le nom y figure). */
+  updateProfile(name: string, email: string): Observable<AuthResponse> {
+    return this.http.put<AuthResponse>('/api/users/me', { name, email });
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.put<void>('/api/users/me/password', { currentPassword, newPassword });
+  }
+
+  /** Supprimer son compte : le mot de passe est redemandé. */
+  deleteAccount(password: string): Observable<void> {
+    return this.http.delete<void>('/api/users/me', { body: { password } });
+  }
+
+  /** Noms et avatars de plusieurs utilisateurs (bulletins). Pas de requête tant que la liste est vide. */
+  usersByIds(ids: () => number[]) {
+    return httpResource<User[]>(() => (ids().length ? { url: '/api/users', params: { ids: ids().join(',') } } : undefined),
+      { defaultValue: [] });
+  }
+
+  // ---------- user-service : administration ----------
+  adminUsers() {
+    return httpResource<User[]>(() => '/api/admin/users', { defaultValue: [] });
+  }
+
+  /** Donner l'accord à un compte enseignant en attente. */
+  approveUser(id: number): Observable<User> {
+    return this.http.put<User>(`/api/admin/users/${id}/approve`, {});
+  }
+
+  changeRole(id: number, role: Role): Observable<User> {
+    return this.http.put<User>(`/api/admin/users/${id}/role`, { role });
+  }
+
+  resetPassword(id: number, newPassword: string): Observable<void> {
+    return this.http.put<void>(`/api/admin/users/${id}/password`, { newPassword });
+  }
+
+  deleteUser(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/users/${id}`);
+  }
+
   // ---------- course-service ----------
   allCourses() {
     return httpResource<Course[]>(() => '/api/courses', { defaultValue: [] });
@@ -37,6 +79,27 @@ export class Api {
 
   createCourse(title: string, description: string, pdf: File, cover: File | null): Observable<Course> {
     return this.http.post<Course>('/api/courses', formData({ title, description, pdf, cover }));
+  }
+
+  updateCourse(id: number, title: string, description: string): Observable<Course> {
+    return this.http.put<Course>(`/api/courses/${id}`, { title, description });
+  }
+
+  updateCover(id: number, file: File): Observable<Course> {
+    return this.http.put<Course>(`/api/courses/${id}/cover`, formData({ file }));
+  }
+
+  /** Refusé (409) si des quiz ont été créés à partir de ce cours. */
+  deleteCourse(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/courses/${id}`);
+  }
+
+  /** Le PDF est protégé par le JWT : on le télécharge avec l'en-tête, puis on l'ouvre dans un onglet. */
+  openPdf(course: Course): void {
+    const tab = window.open('', '_blank'); // ouvert tout de suite, sinon le navigateur le bloque
+    fetch(course.pdfUrl, { headers: { Authorization: `Bearer ${this.auth.token()}` } })
+      .then((response) => response.blob())
+      .then((blob) => tab && (tab.location.href = URL.createObjectURL(blob)));
   }
 
   // ---------- quiz-service (REST) ----------
@@ -118,7 +181,8 @@ export class Api {
     return httpResource<AttemptResult>(() => `/api/attempts/quiz/${quizId()}`);
   }
 
-  submitAttempt(quizId: number, answers: { questionId: number; choiceId: number | null }[]): Observable<AttemptResult> {
+  /** choiceIds : les réponses cochées (plusieurs pour une question à plusieurs bonnes réponses). */
+  submitAttempt(quizId: number, answers: { questionId: number; choiceIds: number[] }[]): Observable<AttemptResult> {
     return this.http.post<AttemptResult>('/api/attempts', { quizId, answers });
   }
 
@@ -137,6 +201,14 @@ export class Api {
       () => (quizIds().length ? { ids: quizIds() } : undefined), (data) => data.quizzesStats);
   }
 
+  /** Bulletins : notes de chaque étudiant aux quiz donnés (GraphQL). */
+  bulletins(quizIds: () => number[]) {
+    return graphqlResource<StudentBulletin[]>('/api/stats/graphql',
+      `query($ids: [ID!]!) { bulletins(quizIds: $ids) { studentId average quizCount
+         grades { quizId quizTitle score total grade20 submittedAt } } }`,
+      () => (quizIds().length ? { ids: quizIds() } : undefined), (data) => data.bulletins);
+  }
+
   // ---------- ai-service ----------
   /** SSE : explication de l'IA, mot après mot. */
   explain(question: string, context: string) {
@@ -149,7 +221,7 @@ export class Api {
   }
 }
 
-const QUESTION_FIELDS = 'id statement explanation imageUrl aiGenerated choices { id text correct }';
+const QUESTION_FIELDS = 'id type statement explanation imageUrl aiGenerated choices { id text correct }';
 
 /** Lecture GraphQL sous forme de httpResource. `variables` undefined = pas de requête. */
 function graphqlResource<T>(url: string, query: string, variables: () => object | undefined, pick: (data: any) => T) {

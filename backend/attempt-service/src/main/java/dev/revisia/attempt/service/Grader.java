@@ -7,19 +7,25 @@ import dev.revisia.grpc.quiz.AnswerKey;
 import dev.revisia.grpc.quiz.QuestionKey;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
-/** Correction d'une tentative à partir du corrigé gRPC. Fonction pure : testée dans GraderTest. */
+/**
+ * Correction d'une tentative à partir du corrigé gRPC. Fonction pure : testée dans GraderAndStatsTest.
+ * Une question est juste si l'étudiant a coché EXACTEMENT les bonnes réponses
+ * (une seule pour un QCM ou un Vrai/Faux, toutes les bonnes et aucune fausse pour « plusieurs réponses »).
+ */
 public final class Grader {
 
     private Grader() {
     }
 
     public static List<AttemptAnswer> grade(AnswerKey key, List<AnswerInput> answers) {
-        Map<Long, Long> chosen = new HashMap<>();
+        Map<Long, List<Long>> chosen = new HashMap<>();
         for (AnswerInput a : answers) {
-            if (chosen.put(a.questionId(), a.choiceId()) != null) {
+            if (chosen.put(a.questionId(), a.chosen()) != null) {
                 throw ApiException.badRequest("Plusieurs réponses envoyées pour la question " + a.questionId() + ".");
             }
         }
@@ -31,14 +37,22 @@ public final class Grader {
         // On parcourt TOUTES les questions du quiz : une question sans réponse compte fausse.
         return key.getQuestionsList().stream()
                 .map(q -> {
-                    Long choiceId = chosen.get(q.getQuestionId());
-                    if (choiceId != null && !belongsTo(q, choiceId)) {
+                    List<Long> ids = chosen.getOrDefault(q.getQuestionId(), List.of());
+                    if (!ids.stream().allMatch(id -> belongsTo(q, id))) {
                         throw ApiException.badRequest("Réponse invalide pour la question " + q.getQuestionId() + ".");
                     }
-                    return new AttemptAnswer(q.getQuestionId(), choiceId,
-                            choiceId != null && choiceId == q.getCorrectChoiceId());
+                    if (!"MULTIPLE_CHOICE".equals(q.getType()) && ids.size() > 1) {
+                        throw ApiException.badRequest("Une seule réponse est attendue pour la question " + q.getQuestionId() + ".");
+                    }
+                    boolean correct = !ids.isEmpty() && new HashSet<>(ids).equals(correctIds(q));
+                    return new AttemptAnswer(q.getQuestionId(), ids, correct);
                 })
                 .toList();
+    }
+
+    /** Bonnes réponses d'une question (liste complète, ou la seule bonne réponse pour un corrigé ancien). */
+    public static Set<Long> correctIds(QuestionKey q) {
+        return q.getCorrectChoiceIdsCount() > 0 ? new HashSet<>(q.getCorrectChoiceIdsList()) : Set.of(q.getCorrectChoiceId());
     }
 
     private static boolean belongsTo(QuestionKey q, long choiceId) {

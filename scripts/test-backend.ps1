@@ -117,7 +117,7 @@ if ($r.Status -eq 202) {
 Step "7. attempt-service (REST + gRPC) : un étudiant passe un quiz"
 # Nouveau compte étudiant à chaque exécution : il n'a encore passé aucun quiz.
 $mail = "test$(Get-Random -Maximum 999999)@revisia.dev"
-$r = Call POST "/api/auth/register" @{ email = $mail; password = "revisia123"; name = "Etudiant Test" }
+$r = Call POST "/api/auth/register" @{ email = $mail; password = "revisia123"; name = "Etudiant Test"; role = "STUDENT" }
 $newStudent = $r.Body.token
 Ok "inscription : $mail -> 201 (rôle $($r.Body.user.role))"
 

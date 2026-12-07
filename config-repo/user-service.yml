@@ -8,3 +8,9 @@ spring:
     multipart:
       max-file-size: 2MB
       max-request-size: 2MB
+
+revisia:
+  # Compte administrateur créé au démarrage s'il n'existe pas (il valide les comptes enseignants).
+  admin:
+    email: ${ADMIN_EMAIL:yacinemehdi2005@gmail.com}
+    password: ${ADMIN_PASSWORD:admin1234}

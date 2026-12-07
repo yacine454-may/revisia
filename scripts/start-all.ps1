@@ -4,7 +4,7 @@
     .\scripts\start-all.ps1            compile si besoin, puis démarre tout
     .\scripts\start-all.ps1 -Build     recompile le backend avant de démarrer
     .\scripts\start-all.ps1 -Reset     efface les données (bases H2 + fichiers) => données de test neuves
-    .\scripts\start-all.ps1 -Mock      force l'IA hors ligne (sinon automatique si OPENAI_API_KEY est vide)
+    .\scripts\start-all.ps1 -Mock      IA hors ligne (quiz simulés). Sans -Mock, une clé OPENAI_API_KEY est obligatoire dans .env
     .\scripts\start-all.ps1 -BackendOnly   démarre seulement le backend (pas le frontend Angular)
 
   Ordre : config-server -> discovery-server -> services métier -> api-gateway -> frontend Angular.
@@ -38,11 +38,15 @@ if (Test-Path $envFile) {
     }
 }
 $aiArgs = @()
-if ($Mock -or -not $env:OPENAI_API_KEY) {
+if ($Mock) {
     $aiArgs = @("--spring.profiles.active=mock")
-    Write-Host "IA : mode HORS LIGNE (profil mock). Pour OpenAI, mettez OPENAI_API_KEY dans .env" -ForegroundColor Yellow
+    Write-Host "IA : mode HORS LIGNE demandé (-Mock) : quiz et explications simulés." -ForegroundColor Yellow
+} elseif (-not $env:OPENAI_API_KEY) {
+    throw "Aucune clé d'IA : renseignez OPENAI_API_KEY dans le fichier .env (voir .env.example), ou lancez avec -Mock pour le mode hors ligne."
 } else {
-    Write-Host "IA : OpenAI ($(if ($env:OPENAI_MODEL) { $env:OPENAI_MODEL } else { 'gpt-4o-mini' }))" -ForegroundColor Green
+    $model = if ($env:OPENAI_MODEL) { $env:OPENAI_MODEL } else { 'gpt-4o-mini' }
+    $provider = if ($env:OPENAI_BASE_URL) { $env:OPENAI_BASE_URL } else { 'OpenAI' }
+    Write-Host "IA : $provider ($model)" -ForegroundColor Green
 }
 
 # --- Données ---
@@ -69,7 +73,9 @@ if ($Build -or $jars.Count -lt 8) {
 
 function Start-Service2([string]$name, [int]$port, [string[]]$extra = @()) {
     $jar = "$backend\$name\target\$name-1.0.0.jar"
-    $args2 = @("-jar", "`"$jar`"") + $extra
+    # Certificats de Windows : indispensable si un antivirus (Avast...) ou un proxy intercepte HTTPS,
+    # sinon les appels à l'IA échouent avec "PKIX path building failed".
+    $args2 = @("-Djavax.net.ssl.trustStoreType=Windows-ROOT", "-jar", "`"$jar`"") + $extra
     if ($name -eq "config-server") {
         $args2 += "--spring.cloud.config.server.native.search-locations=file:///$($root -replace '\\','/')/config-repo/"
     }

@@ -4,12 +4,18 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { Question, QuestionInput } from '../../core/models';
+import { Question, QuestionInput, QuestionType, QUESTION_TYPE_LABELS } from '../../core/models';
 
-const EMPTY_CHOICES = [{ text: '', correct: true }, { text: '', correct: false }, { text: '', correct: false }, { text: '', correct: false }];
+type EditableChoice = { text: string; correct: boolean };
+
+const EMPTY_CHOICES: EditableChoice[] = [
+  { text: '', correct: true }, { text: '', correct: false }, { text: '', correct: false }, { text: '', correct: false },
+];
+const TRUE_FALSE_CHOICES: EditableChoice[] = [{ text: 'Vrai', correct: true }, { text: 'Faux', correct: false }];
+const TYPES: QuestionType[] = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'];
 
 /**
- * [FRONTEND - composant web n°2] Éditeur d'une question : énoncé, réponses, bonne réponse, explication, image.
+ * [FRONTEND - composant web n°2] Éditeur d'une question : type, énoncé, réponses, bonne(s) réponse(s), explication, image.
  * Sert aussi à CRÉER une question (question = null). Il ne parle pas au backend :
  * il émet "save" / "remove" / "imageSelected", et la page de relecture appelle l'API.
  */
@@ -28,27 +34,35 @@ const EMPTY_CHOICES = [{ text: '', correct: true }, { text: '', correct: false }
       </header>
       @if (question()?.imageUrl) { <img [src]="question()!.imageUrl" alt="Illustration de la question" /> }
 
+      <div class="types" role="radiogroup" aria-label="Type de question">
+        @for (t of types; track t) {
+          <button type="button" class="type" [class.selected]="type() === t" (click)="changeType(t)" [disabled]="readonly()"
+                  role="radio" [attr.aria-checked]="type() === t">{{ typeLabels[t] }}</button>
+        }
+      </div>
+
       <mat-form-field appearance="outline" class="full-width">
         <mat-label>Énoncé</mat-label>
         <textarea matInput rows="2" [(ngModel)]="statement" [readonly]="readonly()"></textarea>
       </mat-form-field>
 
-      <p class="muted small">Réponses — cliquez sur le rond pour désigner la bonne réponse.</p>
+      <p class="muted small">{{ hint() }}</p>
       @for (choice of choices(); track $index; let i = $index) {
         <div class="choice" [class.correct]="choice.correct">
-          <button type="button" class="mark" (click)="setCorrect(i)" [disabled]="readonly()" [attr.aria-label]="'Bonne réponse : ' + (i + 1)">
-            <mat-icon>{{ choice.correct ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+          <button type="button" class="mark" (click)="toggleCorrect(i)" [disabled]="readonly()" [attr.aria-label]="'Bonne réponse : ' + (i + 1)">
+            <mat-icon>{{ multiple() ? (choice.correct ? 'check_box' : 'check_box_outline_blank')
+                                     : (choice.correct ? 'check_circle' : 'radio_button_unchecked') }}</mat-icon>
           </button>
-          <input [value]="choice.text" (input)="setText(i, $any($event.target).value)" [readonly]="readonly()"
+          <input [value]="choice.text" (input)="setText(i, $any($event.target).value)" [readonly]="readonly() || trueFalse()"
                  [placeholder]="'Réponse ' + (i + 1)" />
-          @if (!readonly()) {
+          @if (!readonly() && !trueFalse()) {
             <button mat-icon-button type="button" (click)="removeChoice(i)" [disabled]="choices().length <= 2" aria-label="Supprimer cette réponse">
               <mat-icon>close</mat-icon>
             </button>
           }
         </div>
       }
-      @if (!readonly() && choices().length < 6) {
+      @if (!readonly() && !trueFalse() && choices().length < 6) {
         <button mat-button type="button" (click)="addChoice()"><mat-icon>add</mat-icon> Ajouter une réponse</button>
       }
 
@@ -79,6 +93,11 @@ const EMPTY_CHOICES = [{ text: '', correct: true }, { text: '', correct: false }
     .card.dirty { border-color: var(--mat-sys-primary); }
     h3 { font: var(--mat-sys-title-medium); font-weight: 600; }
     img { max-height: 180px; align-self: flex-start; border-radius: 12px; }
+    .types { display: flex; gap: 6px; flex-wrap: wrap; }
+    .type { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--mat-sys-outline-variant); background: none; color: inherit;
+            font: var(--mat-sys-label-large); cursor: pointer; }
+    .type.selected { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-color: transparent; }
+    .type:disabled { cursor: default; }
     .choice { display: flex; align-items: center; gap: 6px; padding: 4px 6px 4px 4px; border-radius: 12px;
               border: 1px solid var(--mat-sys-outline-variant); }
     .choice.correct { border-color: var(--ok); background: var(--ok-bg); }
@@ -102,17 +121,29 @@ export class QuestionEditorComponent {
   readonly remove = output<void>();
   readonly imageSelected = output<File>();
 
+  protected readonly types = TYPES;
+  protected readonly typeLabels = QUESTION_TYPE_LABELS;
+
   // Copie modifiable de la question.
+  protected readonly type = signal<QuestionType>('SINGLE_CHOICE');
   protected readonly statement = signal('');
   protected readonly explanation = signal('');
   protected readonly choices = signal(EMPTY_CHOICES);
+  protected readonly multiple = computed(() => this.type() === 'MULTIPLE_CHOICE');
+  protected readonly trueFalse = computed(() => this.type() === 'TRUE_FALSE');
+  protected readonly hint = computed(() =>
+    this.multiple() ? 'Cochez TOUTES les bonnes réponses (au moins une).'
+      : this.trueFalse() ? "Cliquez sur la bonne réponse : Vrai ou Faux."
+        : 'Cliquez sur le rond pour désigner la bonne réponse.');
 
   /** Mêmes règles que le backend (QuestionRules.java), pour prévenir avant l'envoi. */
   protected readonly problem = computed(() => {
     const texts = this.choices().map((c) => c.text.trim().toLowerCase());
+    const correct = this.choices().filter((c) => c.correct).length;
     if (!this.statement().trim()) return "L'énoncé est obligatoire.";
     if (texts.includes('')) return 'Une réponse est vide.';
     if (new Set(texts).size !== texts.length) return 'Deux réponses sont identiques.';
+    if (this.multiple() ? correct < 1 : correct !== 1) return this.multiple() ? 'Cochez au moins une bonne réponse.' : 'Choisissez la bonne réponse.';
     return '';
   });
 
@@ -127,8 +158,23 @@ export class QuestionEditorComponent {
     effect(() => this.reset());
   }
 
-  protected setCorrect(index: number): void {
-    this.choices.update((list) => list.map((c, i) => ({ ...c, correct: i === index })));
+  /** Changer de type : Vrai/Faux impose ses deux réponses ; « une réponse » ne garde qu'une bonne réponse. */
+  protected changeType(type: QuestionType): void {
+    if (type === 'TRUE_FALSE') {
+      this.choices.set(TRUE_FALSE_CHOICES);
+    } else if (this.trueFalse()) {
+      this.choices.set(EMPTY_CHOICES);
+    } else if (type === 'SINGLE_CHOICE') {
+      const first = Math.max(0, this.choices().findIndex((c) => c.correct));
+      this.choices.update((list) => list.map((c, i) => ({ ...c, correct: i === first })));
+    }
+    this.type.set(type);
+  }
+
+  /** Plusieurs réponses : on coche / décoche ; sinon : une seule bonne réponse. */
+  protected toggleCorrect(index: number): void {
+    this.choices.update((list) => list.map((c, i) =>
+      this.multiple() ? (i === index ? { ...c, correct: !c.correct } : c) : { ...c, correct: i === index }));
   }
 
   protected setText(index: number, text: string): void {
@@ -142,7 +188,7 @@ export class QuestionEditorComponent {
   protected removeChoice(index: number): void {
     const wasCorrect = this.choices()[index].correct;
     this.choices.update((list) => list.filter((_, i) => i !== index));
-    if (wasCorrect) this.setCorrect(0); // il faut toujours une bonne réponse
+    if (wasCorrect && !this.multiple()) this.toggleCorrect(0); // il faut toujours une bonne réponse
   }
 
   protected pickImage(event: Event): void {
@@ -157,6 +203,7 @@ export class QuestionEditorComponent {
 
   private value(): QuestionInput {
     return {
+      type: this.type(),
       statement: this.statement().trim(),
       explanation: this.explanation().trim() || null,
       choices: this.choices().map((c) => ({ text: c.text.trim(), correct: c.correct })),
@@ -165,6 +212,7 @@ export class QuestionEditorComponent {
 
   private reset(): void {
     const q = this.question();
+    this.type.set(q?.type ?? 'SINGLE_CHOICE');
     this.statement.set(q?.statement ?? '');
     this.explanation.set(q?.explanation ?? '');
     this.choices.set(q ? toInput(q).choices : EMPTY_CHOICES);
@@ -172,5 +220,10 @@ export class QuestionEditorComponent {
 }
 
 function toInput(q: Question): QuestionInput {
-  return { statement: q.statement, explanation: q.explanation, choices: q.choices.map((c) => ({ text: c.text, correct: c.correct })) };
+  return {
+    type: q.type ?? 'SINGLE_CHOICE',
+    statement: q.statement,
+    explanation: q.explanation,
+    choices: q.choices.map((c) => ({ text: c.text, correct: c.correct })),
+  };
 }

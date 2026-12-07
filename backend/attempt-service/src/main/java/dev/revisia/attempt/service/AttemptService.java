@@ -71,8 +71,9 @@ public class AttemptService {
                 .map(q -> {
                     AttemptAnswer a = byQuestion.get(q.getQuestionId());
                     return new CorrectedQuestion(q.getQuestionId(), q.getStatement(),
+                            q.getType().isEmpty() ? "SINGLE_CHOICE" : q.getType(),
                             q.getChoicesList().stream().map(c -> new ChoiceView(c.getChoiceId(), c.getText())).toList(),
-                            a == null ? null : a.getChoiceId(), q.getCorrectChoiceId(),
+                            a == null ? List.of() : a.getChosenIds(), List.copyOf(Grader.correctIds(q)),
                             a != null && a.isCorrect(), q.getExplanation());
                 })
                 .toList();

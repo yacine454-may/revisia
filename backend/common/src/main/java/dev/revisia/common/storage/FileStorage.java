@@ -79,6 +79,16 @@ public class FileStorage {
         return new FileSystemResource(path);
     }
 
+    /** Supprime un fichier (s'il existe). */
+    public void delete(String folder, String file) {
+        if (file == null || !SAFE_NAME.matcher(file).matches()) return;
+        try {
+            Files.deleteIfExists(root.resolve(folder).resolve(file).normalize());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     public MediaType mediaType(String file) {
         return MediaTypeFactory.getMediaType(file).orElse(MediaType.APPLICATION_OCTET_STREAM);
     }

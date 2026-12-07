@@ -17,7 +17,7 @@ type Mutation {
 
 enum QuizStatus { GENERATING DRAFT PUBLISHED FAILED }
 enum Difficulty { EASY MEDIUM HARD }
-enum QuestionType { SINGLE_CHOICE }
+enum QuestionType { SINGLE_CHOICE MULTIPLE_CHOICE TRUE_FALSE }
 
 type Quiz {
     id: ID!
@@ -67,6 +67,8 @@ input QuestionInput {
     statement: String!
     explanation: String
     choices: [ChoiceInput!]!
+    "Absent = SINGLE_CHOICE (QCM à une bonne réponse)."
+    type: QuestionType
 }
 
 input ChoiceInput {
