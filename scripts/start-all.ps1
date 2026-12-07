@@ -7,7 +7,7 @@
     .\scripts\start-all.ps1 -Mock      IA hors ligne (quiz simulés). Sans -Mock, une clé OPENAI_API_KEY est obligatoire dans .env
     .\scripts\start-all.ps1 -BackendOnly   démarre seulement le backend (pas le frontend Angular)
 
-  Ordre : config-server -> discovery-server -> services métier -> api-gateway -> frontend Angular.
+  Ordre : config-service -> discovery-service -> services métier -> gateway-service -> frontend Angular.
   Journaux : %USERPROFILE%\.revisia\logs\<service>.log      Arrêt : .\scripts\stop-all.ps1
 #>
 param([switch]$Build, [switch]$Reset, [switch]$Mock, [switch]$BackendOnly)
@@ -76,7 +76,7 @@ function Start-Service2([string]$name, [int]$port, [string[]]$extra = @()) {
     # Certificats de Windows : indispensable si un antivirus (Avast...) ou un proxy intercepte HTTPS,
     # sinon les appels à l'IA échouent avec "PKIX path building failed".
     $args2 = @("-Djavax.net.ssl.trustStoreType=Windows-ROOT", "-jar", "`"$jar`"") + $extra
-    if ($name -eq "config-server") {
+    if ($name -eq "config-service") {
         $args2 += "--spring.cloud.config.server.native.search-locations=file:///$($root -replace '\\','/')/config-repo/"
     }
     Start-Process -FilePath $java -ArgumentList $args2 -WorkingDirectory $backend -WindowStyle Hidden `
@@ -94,8 +94,8 @@ function Wait-Port([int]$port, [int]$seconds = 120) {
 }
 
 Write-Host "Démarrage des services techniques..." -ForegroundColor Cyan
-Start-Service2 "config-server" 8888;    Wait-Port 8888
-Start-Service2 "discovery-server" 8761; Wait-Port 8761
+Start-Service2 "config-service" 8888;    Wait-Port 8888
+Start-Service2 "discovery-service" 8761; Wait-Port 8761
 
 Write-Host "Démarrage des services métier..." -ForegroundColor Cyan
 Start-Service2 "user-service" 8081
@@ -103,11 +103,11 @@ Start-Service2 "course-service" 8082
 Start-Service2 "quiz-service" 8083
 Start-Service2 "ai-service" 8084 $aiArgs
 Start-Service2 "attempt-service" 8085
-Start-Service2 "api-gateway" 8080
+Start-Service2 "gateway-service" 8080
 foreach ($p in 8081, 8082, 8083, 8084, 8085, 8080) { Wait-Port $p 180 }
 
 # --- Frontend ---
-$front = Join-Path $root "frontend"
+$front = Join-Path $root "frontend/revisia-app"
 if ($BackendOnly) {
     Write-Host "  frontend           (non démarré : -BackendOnly)" -ForegroundColor DarkGray
 } elseif (Test-Path (Join-Path $front "package.json")) {

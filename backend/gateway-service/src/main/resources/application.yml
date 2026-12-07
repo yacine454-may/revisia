@@ -1,0 +1,11 @@
+# Configuration minimale locale : le nom du service et l'adresse du config-service.
+# Tout le reste (port, routes, CORS) est dans config-repo/gateway-service.yml.
+spring:
+  application:
+    name: gateway-service
+  config:
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  cloud:
+    config:
+      # Arrêt immédiat avec un message clair si le config-service n'est pas démarré.
+      fail-fast: true

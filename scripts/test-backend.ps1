@@ -58,7 +58,7 @@ $r = Call GET "/api/users/me" $null $student
 Ok "GET /api/users/me -> $($r.Body.email)"
 
 # ---------------------------------------------------------------------------
-Step "2. Sécurité (api-gateway + contrôle des rôles)"
+Step "2. Sécurité (gateway-service + contrôle des rôles)"
 $r = Call GET "/api/courses"
 if ($r.Status -eq 401) { Ok "sans jeton : 401 (la gateway bloque)" } else { Ko "attendu 401, reçu $($r.Status)" }
 

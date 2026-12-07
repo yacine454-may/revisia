@@ -1,4 +1,4 @@
-# Configuration COMMUNE à tous les services clients du config-server.
+# Configuration COMMUNE à tous les services clients du config-service.
 # Chaque service a en plus son propre fichier <nom-du-service>.yml (prioritaire sur celui-ci).
 
 eureka:

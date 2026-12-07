@@ -1,4 +1,4 @@
-# Configuration minimale locale : le nom du service et l'adresse du config-server.
+# Configuration minimale locale : le nom du service et l'adresse du config-service.
 # Tout le reste (port, clé et modèle OpenAI, limites) est dans config-repo/ai-service.yml.
 spring:
   application:

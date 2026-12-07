@@ -1,11 +1,11 @@
-# Le serveur Eureka n'utilise pas le config-server : il doit pouvoir démarrer seul, en premier
-# (avec le config-server), car tous les autres services en dépendent.
+# Le serveur Eureka n'utilise pas le config-service : il doit pouvoir démarrer seul, en premier
+# (avec le config-service), car tous les autres services en dépendent.
 server:
   port: 8761
 
 spring:
   application:
-    name: discovery-server
+    name: discovery-service
 
 eureka:
   instance:

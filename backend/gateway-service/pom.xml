@@ -10,8 +10,8 @@
         <version>1.0.0</version>
     </parent>
 
-    <artifactId>api-gateway</artifactId>
-    <name>api-gateway</name>
+    <artifactId>gateway-service</artifactId>
+    <name>gateway-service</name>
     <description>Point d'entrée unique : routage, CORS, vérification du JWT</description>
 
     <dependencies>
@@ -25,7 +25,7 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
-        <!-- Client du config-server : la configuration (routes...) vient de config-repo/api-gateway.yml -->
+        <!-- Client du config-service : la configuration (routes...) vient de config-repo/gateway-service.yml -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-config</artifactId>

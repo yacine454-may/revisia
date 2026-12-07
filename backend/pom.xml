@@ -26,9 +26,9 @@
 
     <!-- Les modules métier seront ajoutés au fil des phases. -->
     <modules>
-        <module>config-server</module>
-        <module>discovery-server</module>
-        <module>api-gateway</module>
+        <module>config-service</module>
+        <module>discovery-service</module>
+        <module>gateway-service</module>
         <module>common</module>
         <module>grpc-api</module>
         <module>user-service</module>

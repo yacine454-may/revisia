@@ -1,4 +1,4 @@
-# Configuration de ai-service (servie par le config-server).
+# Configuration de ai-service (servie par le config-service).
 # Le service est sans état : pas de base de données.
 server:
   port: 8084
