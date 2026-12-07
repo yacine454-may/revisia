@@ -61,14 +61,21 @@ if ($Reset -and (Test-Path $dataDir)) {
 }
 New-Item -ItemType Directory -Force (Join-Path $dataDir "db"), (Join-Path $dataDir "storage"), $logDir | Out-Null
 
+# Lance un programme externe (mvnw, npm) dans un dossier. Ces programmes écrivent leurs simples avertissements
+# sur la sortie d'erreur : on les affiche sans arrêter le script, et seul le code de retour décide de l'échec.
+function Invoke-Tool([string]$dir, [string]$what, [scriptblock]$command) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    Push-Location $dir
+    try { & $command 2>&1 | ForEach-Object { "$_" }; $code = $LASTEXITCODE } finally { Pop-Location; $ErrorActionPreference = $previous }
+    if ($code -ne 0) { throw "Échec de $what (code $code) : voir les messages ci-dessus" }
+}
+
 # --- Compilation ---
 $jars = Get-ChildItem "$backend\*\target\*-1.0.0.jar" -ErrorAction SilentlyContinue
 if ($Build -or $jars.Count -lt 8) {
     Write-Host "Compilation du backend (mvnw package)..." -ForegroundColor Cyan
-    Push-Location $backend
-    & .\mvnw.cmd -B -q package -DskipTests
-    if ($LASTEXITCODE -ne 0) { Pop-Location; throw "Échec de la compilation" }
-    Pop-Location
+    Invoke-Tool $backend "la compilation du backend" { .\mvnw.cmd -B -q package -DskipTests }
 }
 
 function Start-Service2([string]$name, [int]$port, [string[]]$extra = @()) {
@@ -108,9 +115,10 @@ $front = Join-Path $root "frontend/revisia-app"
 if ($BackendOnly) {
     Write-Host "  frontend           (non démarré : -BackendOnly)" -ForegroundColor DarkGray
 } elseif (Test-Path (Join-Path $front "package.json")) {
-    if (-not (Test-Path (Join-Path $front "node_modules"))) {
-        Write-Host "Installation des dépendances du frontend (npm install)..." -ForegroundColor Cyan
-        Push-Location $front; npm install --no-audit --no-fund; Pop-Location
+    # node_modules\.package-lock.json n'est écrit qu'à la fin d'une installation réussie.
+    if (-not (Test-Path (Join-Path $front "node_modules\.package-lock.json"))) {
+        Write-Host "Installation des dépendances du frontend (npm install, 1 à 3 minutes)..." -ForegroundColor Cyan
+        Invoke-Tool $front "npm install" { npm install --no-audit --no-fund }
     }
     Start-Process -FilePath "cmd.exe" -ArgumentList "/c", "npm start > `"$logDir\frontend.log`" 2>&1" `
         -WorkingDirectory $front -WindowStyle Hidden | Out-Null
