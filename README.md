@@ -20,7 +20,8 @@ Les étudiants passent les quiz publiés, obtiennent tout de suite leur note et 
 
 ## Lancer l'application
 
-Sous **Windows (PowerShell)**. Toutes les commandes se lancent depuis la racine du dépôt (le dossier qui contient `backend/`, `frontend/` et `scripts/`).
+Sous **Windows (PowerShell)**. Toutes les commandes se lancent depuis la racine du dépôt (le dossier qui contient `backend/` et `frontend/`).
+Les scripts sont dans `backend\scripts\`, la configuration des services dans `backend/config-service/src/main/resources/config-repo/`.
 
 ### 1. Prérequis (à installer une fois)
 
@@ -37,8 +38,8 @@ Maven n'a pas besoin d'être installé : le projet contient `backend\mvnw.cmd`. 
 L'IA génère les quiz et les explications. Il faut une clé d'un fournisseur compatible avec l'API OpenAI. **Groq** est gratuit :
 
 1. Créer une clé sur https://console.groq.com/keys.
-2. Copier le modèle de configuration : `copy .env.example .env`
-3. Dans `.env`, écrire (sans guillemets) :
+2. Copier le modèle de configuration : `copy backend\.env.example backend\.env`
+3. Dans `backend\.env`, écrire (sans guillemets) :
 
 ```ini
 OPENAI_API_KEY=gsk_...votre_clé...
@@ -46,26 +47,26 @@ OPENAI_BASE_URL=https://api.groq.com/openai
 OPENAI_MODEL=openai/gpt-oss-120b
 ```
 
-Le fichier `.env` n'est jamais versionné. Avec OpenAI (payant), on ne met que `OPENAI_API_KEY` et `OPENAI_MODEL=gpt-4o-mini`.
+Le fichier `backend\.env` n'est jamais versionné. Avec OpenAI (payant), on ne met que `OPENAI_API_KEY` et `OPENAI_MODEL=gpt-4o-mini`.
 
-> Sans clé, on peut faire une démonstration en **mode hors ligne** (quiz et explications simulés) : `.\scripts\start-all.ps1 -Mock`.
+> Sans clé, on peut faire une démonstration en **mode hors ligne** (quiz et explications simulés) : `.\backend\scripts\start-all.ps1 -Mock`.
 
 ### 3. Méthode rapide : un seul script
 
 ```powershell
-.\scripts\start-all.ps1
+.\backend\scripts\start-all.ps1
 ```
 
-Le script trouve le JDK, lit `.env`, compile le backend au premier lancement (1 à 2 minutes), démarre les 8 programmes du backend dans l'ordre,
+Le script trouve le JDK, lit `backend\.env`, compile le backend au premier lancement (1 à 2 minutes), démarre les 8 programmes du backend dans l'ordre,
 installe les dépendances du frontend si besoin et lance Angular. Ensuite, ouvrir **http://localhost:4200**.
 
 | Commande | Effet |
 |---|---|
-| `.\scripts\start-all.ps1 -Build` | recompile le backend avant de démarrer (après une modification du code) |
-| `.\scripts\start-all.ps1 -Reset` | efface toutes les données : les données de démonstration sont recréées |
-| `.\scripts\start-all.ps1 -Mock` | IA hors ligne (sans clé) |
-| `.\scripts\start-all.ps1 -BackendOnly` | backend seulement, sans le frontend |
-| `.\scripts\stop-all.ps1` | arrête tout |
+| `.\backend\scripts\start-all.ps1 -Build` | recompile le backend avant de démarrer (après une modification du code ou de la configuration) |
+| `.\backend\scripts\start-all.ps1 -Reset` | efface toutes les données : les données de démonstration sont recréées |
+| `.\backend\scripts\start-all.ps1 -Mock` | IA hors ligne (sans clé) |
+| `.\backend\scripts\start-all.ps1 -BackendOnly` | backend seulement, sans le frontend |
+| `.\backend\scripts\stop-all.ps1` | arrête tout |
 
 Journaux de chaque service : `%USERPROFILE%\.revisia\logs\<service>.log`.
 
@@ -75,7 +76,7 @@ Journaux de chaque service : `%USERPROFILE%\.revisia\logs\<service>.log`.
 |---|---|
 | Enseignant | `prof1@revisia.dev`, `prof2@revisia.dev`, `prof3@revisia.dev` (mot de passe `revisia123`) |
 | Étudiant | `etudiant@revisia.dev` (mot de passe `revisia123`), et 39 autres étudiants générés |
-| Administrateur | e-mail et mot de passe de `config-repo/user-service.yml` (`revisia.admin.email`, `revisia.admin.password`), modifiables par les variables `ADMIN_EMAIL` et `ADMIN_PASSWORD` |
+| Administrateur | e-mail et mot de passe de `backend/config-service/src/main/resources/config-repo/user-service.yml` (`revisia.admin.email`, `revisia.admin.password`), modifiables par les variables `ADMIN_EMAIL` et `ADMIN_PASSWORD` |
 | Nouveau compte | « Pas encore de compte ? S'inscrire » sur la page de connexion, en choisissant **Étudiant** ou **Enseignant** |
 
 Un nouveau compte **enseignant** ne peut pas se connecter tout de suite : l'administrateur doit l'accepter dans la page **Administration**.
@@ -83,7 +84,7 @@ Un nouveau compte **enseignant** ne peut pas se connecter tout de suite : l'admi
 ### 5. Lancer chaque service à la main (facultatif)
 
 Utile pour voir les journaux d'un service en direct. Une fenêtre PowerShell par service, **dans cet ordre**, en attendant à chaque fois la ligne
-`Started … in X seconds`. Si l'application tourne déjà, l'arrêter d'abord : `.\scripts\stop-all.ps1`.
+`Started … in X seconds`. Si l'application tourne déjà, l'arrêter d'abord : `.\backend\scripts\stop-all.ps1`.
 
 **Compiler** (une fois, ou après une modification) :
 
@@ -97,7 +98,7 @@ cd backend
 
 | # | Service | Commande |
 |---|---|---|
-| 1 | config-service (8888) | `$env:CONFIG_REPO_PATH = "file:///$((Resolve-Path ..\config-repo) -replace '\\','/')/"; java -jar config-service\target\config-service-1.0.0.jar` |
+| 1 | config-service (8888) | `java -jar config-service\target\config-service-1.0.0.jar` (la configuration est dans son jar) |
 | 2 | discovery-service (8761) | `java -jar discovery-service\target\discovery-service-1.0.0.jar` |
 | 3 | user-service (8081) | `java -jar user-service\target\user-service-1.0.0.jar` |
 | 4 | course-service (8082) | `java -jar course-service\target\course-service-1.0.0.jar` |
@@ -106,11 +107,11 @@ cd backend
 | 7 | attempt-service (8085) | `java -jar attempt-service\target\attempt-service-1.0.0.jar` |
 | 8 | gateway-service (8080) | `java -jar gateway-service\target\gateway-service-1.0.0.jar` |
 
-ai-service a besoin des variables du fichier `.env` :
+ai-service a besoin des variables du fichier `backend\.env` :
 
 ```powershell
 cd backend
-Get-Content ..\.env | Where-Object { $_ -match '^[A-Z_]+=.+' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "Env:$k" $v.Trim() }
+Get-Content .env | Where-Object { $_ -match '^[A-Z_]+=.+' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "Env:$k" $v.Trim() }
 java -Djavax.net.ssl.trustStoreType=Windows-ROOT -jar ai-service\target\ai-service-1.0.0.jar
 # sans clé : java -jar ai-service\target\ai-service-1.0.0.jar --spring.profiles.active=mock
 ```
@@ -138,7 +139,7 @@ secondes avant qu'elle connaisse tous les services (sinon : erreur 503 passagèr
 Test complet du backend à travers la gateway (connexion, sécurité, cours, génération, relecture, publication, tentative, statistiques) :
 
 ```powershell
-.\scripts\test-backend.ps1
+.\backend\scripts\test-backend.ps1
 ```
 
 Ce test ajoute des données (un compte étudiant, un cours, un quiz) dans la base. Tests unitaires : `cd backend; .\mvnw.cmd verify`.
@@ -155,15 +156,15 @@ Sans jeton : 401. Les routes `/internal/**` et le port gRPC 9093 sont réservés
 
 ### 7. Arrêter
 
-- Tout : `.\scripts\stop-all.ps1` (arrête ce qui écoute sur les ports 4200, 8080 à 8085, 8761, 8888 et 9093).
+- Tout : `.\backend\scripts\stop-all.ps1` (arrête ce qui écoute sur les ports 4200, 8080 à 8085, 8761, 8888 et 9093).
 - Un service lancé à la main : `Ctrl+C` dans sa fenêtre.
 
 Les données restent dans `%USERPROFILE%\.revisia` (bases H2 dans `db\`, fichiers déposés dans `storage\`) et sont retrouvées au prochain lancement.
-Pour repartir de zéro : `.\scripts\start-all.ps1 -Reset`.
+Pour repartir de zéro : `.\backend\scripts\start-all.ps1 -Reset`.
 
 ### 8. Variables d'environnement
 
-Toutes ont une valeur par défaut qui convient en local, sauf la clé d'IA. On peut les mettre dans `.env` (lu par `start-all.ps1`).
+Toutes ont une valeur par défaut qui convient en local, sauf la clé d'IA. On peut les mettre dans `backend\.env` (lu par `start-all.ps1`).
 
 | Variable | Rôle |
 |---|---|
@@ -179,9 +180,9 @@ Toutes ont une valeur par défaut qui convient en local, sauf la clé d'IA. On p
 | Symptôme | Solution |
 |---|---|
 | Maven ou l'IA : « PKIX path building failed » | Un antivirus (Avast) ou un proxy intercepte HTTPS. Avant de compiler : `$env:MAVEN_OPTS = "-Djavax.net.ssl.trustStoreType=Windows-ROOT"`. `start-all.ps1` ajoute déjà cette option aux services. |
-| « Aucune clé d'IA » au lancement | Remplir `OPENAI_API_KEY` dans `.env`, ou lancer avec `-Mock`. |
+| « Aucune clé d'IA » au lancement | Remplir `OPENAI_API_KEY` dans `backend\.env`, ou lancer avec `-Mock`. |
 | Une génération passe en « Échec » | Clé invalide, ou limite de l'offre gratuite de Groq atteinte (erreur 429) : attendre une minute puis « Relancer ». |
-| « Port … already in use » | L'application tourne déjà : `.\scripts\stop-all.ps1`. |
+| « Port … already in use » | L'application tourne déjà : `.\backend\scripts\stop-all.ps1`. |
 | La gateway répond 503 | Le service n'est pas encore inscrit dans Eureka : attendre une dizaine de secondes. |
 | « Votre compte enseignant attend la validation de l'administrateur » | Se connecter en administrateur, page Administration, « Accepter ». |
 | Mot de passe oublié | L'administrateur en définit un nouveau (icône clé dans la page Administration). |
@@ -191,7 +192,7 @@ Toutes ont une valeur par défaut qui convient en local, sauf la clé d'IA. On p
 ## Scénario de démonstration
 
 Ce scénario parcourt toute l'application, du dépôt d'un cours au bulletin de l'étudiant. Il suffit de l'application lancée
-(`.\scripts\start-all.ps1`), d'un fichier PDF de cours et de deux onglets de navigateur (ou une fenêtre privée) pour être connecté avec deux comptes à la fois.
+(`.\backend\scripts\start-all.ps1`), d'un fichier PDF de cours et de deux onglets de navigateur (ou une fenêtre privée) pour être connecté avec deux comptes à la fois.
 
 ### Acte 1 : l'enseignant prépare un quiz avec l'IA
 
@@ -234,7 +235,7 @@ Ce scénario parcourt toute l'application, du dépôt d'un cours au bulletin de 
 
 17. Appeler un service sans passer par la gateway et sans jeton → **401** ; appeler une route `/internal/**` sans le secret des services → **403**
     (voir [Appeler un service directement](#6-vérifier-que-tout-fonctionne)).
-18. Les actes 1 à 3, rejoués sans navigateur à travers la gateway : `.\scripts\test-backend.ps1`.
+18. Les actes 1 à 3, rejoués sans navigateur à travers la gateway : `.\backend\scripts\test-backend.ps1`.
 
 ---
 
@@ -320,7 +321,7 @@ Angular Elements (Web Component `<revisia-quiz-card>`).
 
 ### 5. Comptes et administration
 - Un étudiant qui s'inscrit est connecté tout de suite (201 + JWT). Un enseignant reçoit **202 sans jeton** : son compte attend l'accord de l'administrateur.
-- Le compte administrateur est créé au démarrage de user-service (identifiants dans `config-repo/user-service.yml`, modifiables par `ADMIN_EMAIL` / `ADMIN_PASSWORD`).
+- Le compte administrateur est créé au démarrage de user-service (identifiants dans `config-repo/user-service.yml` du config-service, modifiables par `ADMIN_EMAIL` / `ADMIN_PASSWORD`).
 
 ### 6. Sécurité
 - user-service signe un **JWT** (HMAC, 8 h). La gateway le vérifie, puis **chaque service le vérifie à nouveau** (`ServiceSecurityFilter`, module `common`) :
@@ -338,24 +339,25 @@ Docker n'est pas utilisé : H2 remplace PostgreSQL et `@Async` remplace une file
 ## Organisation du dépôt
 
 ```
-├── README.md                 ce fichier : identité, lancement, scénario, architecture
-├── .gitignore                exclut node_modules/, target/, dist/, .angular/, .env
-├── .env.example              modèle du fichier .env (clé d'IA, secrets)
+MEHDI_AHMED_YACINE_projet_wi_theme1_revisai/
+├── README.md                     ce fichier : nom, prénom, groupe, lancement, scénario, architecture
+├── .gitignore                    exclut node_modules/, target/, dist/, .angular/ et .env
 ├── docs/
 │   └── MEHDI_AhmedYacine_G1_Pjt_IW.pdf   rapport du projet
-├── backend/                  projet Maven multi-modules
-│   ├── gateway-service/      Spring Cloud Gateway (point d'entrée, JWT, CORS)
-│   ├── discovery-service/    Eureka
-│   ├── config-service/       Spring Cloud Config (lit config-repo/)
-│   ├── user-service/         comptes, connexion, administration
-│   ├── course-service/       cours PDF
-│   ├── quiz-service/         quiz, GraphQL, SSE, serveur gRPC
-│   ├── ai-service/           Spring AI
-│   ├── attempt-service/      tentatives, statistiques, bulletins
-│   ├── common/               bibliothèque partagée : sécurité (JWT, secret interne), erreurs, stockage
-│   └── grpc-api/             contrat gRPC (quiz_answer_key.proto)
-├── frontend/
-│   └── revisia-app/          application Angular (core/ : API et session, pages/ : écrans, shared/ : composants)
-├── config-repo/              configuration YAML de chaque service
-└── scripts/                  start-all.ps1, stop-all.ps1, test-backend.ps1
+├── backend/                      projet Maven multi-modules
+│   ├── gateway-service/          Spring Cloud Gateway : point d'entrée, JWT, CORS
+│   ├── discovery-service/        Eureka
+│   ├── config-service/           Spring Cloud Config
+│   │   └── src/main/resources/config-repo/   configuration YAML de chaque service
+│   ├── user-service/             comptes, connexion, administration
+│   ├── course-service/           cours PDF
+│   ├── quiz-service/             quiz, GraphQL, SSE, serveur gRPC
+│   ├── ai-service/               Spring AI
+│   ├── attempt-service/          tentatives, statistiques, bulletins
+│   ├── common/                   bibliothèque partagée : sécurité (JWT, secret interne), erreurs, stockage
+│   ├── grpc-api/                 contrat gRPC (quiz_answer_key.proto)
+│   ├── scripts/                  start-all.ps1, stop-all.ps1, test-backend.ps1
+│   └── .env.example              modèle du fichier backend/.env (clé d'IA, secrets)
+└── frontend/
+    └── revisia-app/              application Angular (core/ : API et session, pages/ : écrans, shared/ : composants)
 ```

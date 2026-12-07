@@ -1,8 +1,8 @@
 ﻿<#
   Teste le backend RévisIA à travers la gateway (http://localhost:8080), sans frontend.
-  Prérequis : .\scripts\start-all.ps1 -BackendOnly   (attendre ~20 s que tout soit inscrit dans Eureka)
+  Prérequis : .\backend\scripts\start-all.ps1 -BackendOnly   (attendre ~20 s que tout soit inscrit dans Eureka)
 
-    .\scripts\test-backend.ps1
+    .\backend\scripts\test-backend.ps1
 
   Chaque étape affiche [OK] ou [ERREUR] avec le code HTTP et un extrait de la réponse.
 #>
@@ -29,7 +29,7 @@ function Call([string]$method, [string]$path, $body = $null, [string]$token = $n
         return @{ Status = [int]$r.StatusCode; Body = $(if ($text) { $text | ConvertFrom-Json } else { $null }) }
     } catch [System.Net.WebException] {
         $resp = $_.Exception.Response
-        if (-not $resp) { throw "La gateway ne répond pas sur $api. Lancez d'abord .\scripts\start-all.ps1 -BackendOnly" }
+        if (-not $resp) { throw "La gateway ne répond pas sur $api. Lancez d'abord .\backend\scripts\start-all.ps1 -BackendOnly" }
         $reader = New-Object System.IO.StreamReader($resp.GetResponseStream(), $utf8)
         $text = $reader.ReadToEnd()
         return @{ Status = [int]$resp.StatusCode; Body = $(if ($text) { $text | ConvertFrom-Json } else { $null }) }

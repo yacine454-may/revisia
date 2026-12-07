@@ -1,20 +1,20 @@
 ﻿<#
   Lance toute l'application RévisIA sur la machine (sans Docker).
 
-    .\scripts\start-all.ps1            compile si besoin, puis démarre tout
-    .\scripts\start-all.ps1 -Build     recompile le backend avant de démarrer
-    .\scripts\start-all.ps1 -Reset     efface les données (bases H2 + fichiers) => données de test neuves
-    .\scripts\start-all.ps1 -Mock      IA hors ligne (quiz simulés). Sans -Mock, une clé OPENAI_API_KEY est obligatoire dans .env
-    .\scripts\start-all.ps1 -BackendOnly   démarre seulement le backend (pas le frontend Angular)
+    .\backend\scripts\start-all.ps1            compile si besoin, puis démarre tout
+    .\backend\scripts\start-all.ps1 -Build     recompile le backend avant de démarrer
+    .\backend\scripts\start-all.ps1 -Reset     efface les données (bases H2 + fichiers) => données de test neuves
+    .\backend\scripts\start-all.ps1 -Mock      IA hors ligne (quiz simulés). Sans -Mock, une clé OPENAI_API_KEY est obligatoire dans backend\.env
+    .\backend\scripts\start-all.ps1 -BackendOnly   démarre seulement le backend (pas le frontend Angular)
 
   Ordre : config-service -> discovery-service -> services métier -> gateway-service -> frontend Angular.
-  Journaux : %USERPROFILE%\.revisia\logs\<service>.log      Arrêt : .\scripts\stop-all.ps1
+  Journaux : %USERPROFILE%\.revisia\logs\<service>.log      Arrêt : .\backend\scripts\stop-all.ps1
 #>
 param([switch]$Build, [switch]$Reset, [switch]$Mock, [switch]$BackendOnly)
 
 $ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $PSScriptRoot
-$backend = Join-Path $root "backend"
+$backend = Split-Path -Parent $PSScriptRoot   # dossier backend/
+$root = Split-Path -Parent $backend          # racine du dépôt (contient frontend/)
 $dataDir = Join-Path $env:USERPROFILE ".revisia"
 $logDir = Join-Path $dataDir "logs"
 
@@ -30,8 +30,8 @@ if (-not $java -or -not ((& $java -version 2>&1 | Out-String) -match '"2[1-9]'))
 }
 Write-Host "Java : $java" -ForegroundColor DarkGray
 
-# --- Variables du fichier .env (clé OpenAI...) ---
-$envFile = Join-Path $root ".env"
+# --- Variables du fichier backend/.env (clé d'IA...) ---
+$envFile = Join-Path $backend ".env"
 if (Test-Path $envFile) {
     Get-Content $envFile | Where-Object { $_ -match '^\s*([A-Z_]+)\s*=\s*(.*)$' } | ForEach-Object {
         if ($Matches[2]) { Set-Item -Path "Env:$($Matches[1])" -Value $Matches[2].Trim() }
@@ -42,7 +42,7 @@ if ($Mock) {
     $aiArgs = @("--spring.profiles.active=mock")
     Write-Host "IA : mode HORS LIGNE demandé (-Mock) : quiz et explications simulés." -ForegroundColor Yellow
 } elseif (-not $env:OPENAI_API_KEY) {
-    throw "Aucune clé d'IA : renseignez OPENAI_API_KEY dans le fichier .env (voir .env.example), ou lancez avec -Mock pour le mode hors ligne."
+    throw "Aucune clé d'IA : renseignez OPENAI_API_KEY dans le fichier backend\.env (voir backend\.env.example), ou lancez avec -Mock pour le mode hors ligne."
 } else {
     $model = if ($env:OPENAI_MODEL) { $env:OPENAI_MODEL } else { 'gpt-4o-mini' }
     $provider = if ($env:OPENAI_BASE_URL) { $env:OPENAI_BASE_URL } else { 'OpenAI' }
@@ -76,9 +76,6 @@ function Start-Service2([string]$name, [int]$port, [string[]]$extra = @()) {
     # Certificats de Windows : indispensable si un antivirus (Avast...) ou un proxy intercepte HTTPS,
     # sinon les appels à l'IA échouent avec "PKIX path building failed".
     $args2 = @("-Djavax.net.ssl.trustStoreType=Windows-ROOT", "-jar", "`"$jar`"") + $extra
-    if ($name -eq "config-service") {
-        $args2 += "--spring.cloud.config.server.native.search-locations=file:///$($root -replace '\\','/')/config-repo/"
-    }
     Start-Process -FilePath $java -ArgumentList $args2 -WorkingDirectory $backend -WindowStyle Hidden `
         -RedirectStandardOutput "$logDir\$name.log" -RedirectStandardError "$logDir\$name.err.log" | Out-Null
     Write-Host ("  {0,-18} :{1}" -f $name, $port)

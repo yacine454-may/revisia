@@ -11,9 +11,9 @@ spring:
     config:
       server:
         native:
-          # Chemin du dossier config-repo. Par défaut, relatif au dossier backend/config-service
-          # (là où on lance "mvnw spring-boot:run"). Surchargable par variable d'environnement.
-          search-locations: ${CONFIG_REPO_PATH:file:../../config-repo/}
+          # Les fichiers YAML de config-repo/ sont dans les ressources de ce service (src/main/resources/config-repo),
+          # donc dans son jar. CONFIG_REPO_PATH=file:///... permet de lire un autre dossier.
+          search-locations: ${CONFIG_REPO_PATH:classpath:/config-repo/}
 
 management:
   endpoints:

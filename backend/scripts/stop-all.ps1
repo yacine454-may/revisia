@@ -1,6 +1,6 @@
 ﻿<#
   Arrête tous les processus de RévisIA (identifiés par leurs ports).
-    .\scripts\stop-all.ps1
+    .\backend\scripts\stop-all.ps1
 #>
 $ports = 4200, 8080, 8081, 8082, 8083, 8084, 8085, 8761, 8888, 9093
 $pids = Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |
