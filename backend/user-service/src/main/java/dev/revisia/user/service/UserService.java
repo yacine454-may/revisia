@@ -21,6 +21,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
+// [EXPLICATION] SERVICE = la LOGIQUE MÉTIER de user-service. Les contrôleurs (web/) appellent ces méthodes.
+// @Transactional : tout ce que fait la méthode dans la base est validé ensemble, ou annulé en cas d'erreur.
 @Service
 public class UserService {
 
@@ -46,6 +48,8 @@ public class UserService {
      * Enseignant : compte créé « en attente » ; seul l'administrateur peut le valider (pas de JWT).
      */
     @Transactional
+    // [EXPLICATION] INSCRIPTION : vérifie que l'e-mail est libre, hache le mot de passe, enregistre.
+    // Étudiant : JWT renvoyé tout de suite. Enseignant : pas de JWT, il attend l'admin.
     public AuthResponse register(RegisterRequest request) {
         if (request.role() == Role.ADMIN) throw ApiException.badRequest("Choisissez Étudiant ou Enseignant.");
         if (users.existsByEmailIgnoreCase(request.email())) {
@@ -59,6 +63,8 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    // [EXPLICATION] CONNEXION : cherche l'e-mail, compare le mot de passe avec le hash BCrypt,
+    // refuse un enseignant non validé, puis crée le JWT (authResponse).
     public AuthResponse login(LoginRequest request) {
         AppUser user = users.findByEmailIgnoreCase(request.email().strip())
                 .filter(u -> passwordEncoder.matches(request.password(), u.getPasswordHash()))
@@ -79,6 +85,7 @@ public class UserService {
 
     /** Nom et e-mail. Renvoie un nouveau JWT, car le nom y figure. */
     @Transactional
+    // [EXPLICATION] Changement de nom / e-mail : nouveau JWT renvoyé car le nom est écrit dans le jeton.
     public AuthResponse updateProfile(long id, UpdateProfileRequest request) {
         AppUser user = find(id);
         String email = request.email().strip().toLowerCase();
@@ -115,6 +122,7 @@ public class UserService {
 
     /** Noms et avatars de plusieurs utilisateurs (bulletins de l'enseignant, administration). */
     @Transactional(readOnly = true)
+    // [EXPLICATION] Noms de plusieurs utilisateurs (utilisé par la page Bulletins de l'enseignant).
     public List<UserDto> byIds(CurrentUser requester, List<Long> ids) {
         if (!requester.isTeacher() && !requester.isAdmin()) {
             throw ApiException.forbidden("Action réservée aux enseignants.");
@@ -132,6 +140,7 @@ public class UserService {
 
     /** L'administrateur valide un compte enseignant : il peut maintenant se connecter. */
     @Transactional
+    // [EXPLICATION] L'ADMIN valide un compte enseignant : il pourra se connecter.
     public UserDto approve(CurrentUser admin, long id) {
         admin.requireAdmin();
         AppUser user = find(id);
@@ -185,6 +194,7 @@ public class UserService {
         users.delete(user);
     }
 
+    // [EXPLICATION] Fabrique la réponse de connexion : JWT + durée + infos de l'utilisateur.
     private AuthResponse authResponse(AppUser user) {
         return new AuthResponse(jwtService.createToken(user), jwtService.validitySeconds(), UserDto.from(user));
     }

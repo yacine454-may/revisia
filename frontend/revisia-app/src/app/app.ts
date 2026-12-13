@@ -6,6 +6,10 @@ import { AuthService } from './core/auth';
 import { ROLE_LABELS } from './core/models';
 import { TeacherNotifications } from './core/notifications';
 
+// [EXPLICATION] Le MENU DE GAUCHE : une liste de liens pour chaque rôle (enseignant, admin, étudiant).
+// Chaque lien = path (adresse, déclarée dans app.routes.ts), icon (nom d'icône Material) et label (texte
+// affiché).
+// Pour ajouter / renommer un lien du menu : c'est ici.
 const LINKS = {
   TEACHER: [
     { path: '/teacher/courses', icon: 'menu_book', label: 'Mes cours' },
@@ -25,20 +29,25 @@ const LINKS = {
 };
 
 /** [FRONTEND] Coquille de l'application : barre latérale (menu selon le rôle) + page courante. */
+// [EXPLICATION] Composant RACINE <app-root> : le cadre commun à toutes les pages. Il n'y a pas de fichier
+// app.html : le HTML est écrit ci-dessous dans template, et le CSS dans styles.
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, MatIconModule, MatMenuModule],
   template: `
+    <!-- [EXPLICATION] Si quelqu'un est connecté : on affiche le cadre (menu + page). Sinon (bloc @else en bas) : seulement la page, par exemple la connexion. -->
     @if (auth.user(); as user) {
       <div class="shell">
         <aside class="sidebar">
           <a routerLink="/" class="brand"><span class="logo"><mat-icon>auto_awesome</mat-icon></span>RévisIA</a>
           <span class="chip primary role">Espace {{ roleLabels[user.role].toLowerCase() }}</span>
           <nav>
+            <!-- [EXPLICATION] Une ligne de menu pour chaque lien du rôle de l'utilisateur (voir LINKS en haut du fichier). -->
             @for (link of links(); track link.path) {
               <a [routerLink]="link.path" routerLinkActive="active"><mat-icon>{{ link.icon }}</mat-icon><span>{{ link.label }}</span></a>
             }
           </nav>
+          <!-- [EXPLICATION] Bas du menu : photo, nom et e-mail de l'utilisateur ; un clic ouvre le petit menu Profil / Déconnexion. -->
           <button class="user" [matMenuTriggerFor]="menu" aria-label="Menu du compte">
             @if (user.avatarUrl) { <img [src]="user.avatarUrl" alt="" /> }
             <span class="who"><strong>{{ user.name }}</strong><small>{{ user.email }}</small></span>
@@ -49,6 +58,7 @@ const LINKS = {
             <button mat-menu-item (click)="auth.logout()"><mat-icon>logout</mat-icon> Se déconnecter</button>
           </mat-menu>
         </aside>
+        <!-- [EXPLICATION] <router-outlet> = l'emplacement où Angular affiche la page choisie par l'adresse (voir app.routes.ts). -->
         <main class="content"><router-outlet /></main>
       </div>
     } @else {
@@ -88,15 +98,20 @@ const LINKS = {
     }
   `,
 })
+// [EXPLICATION] La partie LOGIQUE du composant : les données utilisées dans le template ci-dessus.
 export class App {
   protected readonly auth = inject(AuthService);
   private readonly notifications = inject(TeacherNotifications);
 
+  // [EXPLICATION] Les liens du menu pour le rôle de l'utilisateur connecté. computed = recalculé tout seul si
+  // l'utilisateur change.
   protected readonly links = computed(() => LINKS[this.auth.user()?.role ?? 'STUDENT']);
   protected readonly roleLabels = ROLE_LABELS;
 
   constructor() {
     // Les enseignants reçoivent les notifications de fin de génération tant qu'ils sont connectés.
+    // [EXPLICATION] effect = s'exécute à chaque changement : si un enseignant est connecté, on écoute les
+    // notifications « Brouillon prêt ».
     effect(() => (this.auth.isTeacher() ? this.notifications.start() : this.notifications.stop()));
   }
 }

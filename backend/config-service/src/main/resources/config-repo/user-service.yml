@@ -1,16 +1,20 @@
+# [EXPLICATION] Configuration de USER-SERVICE : port 8081, base userdb, compte administrateur.
 server:
   port: 8081
 
 spring:
   datasource:
+    # [EXPLICATION] Base H2 de user-service : le fichier ~/.revisia/db/userdb.mv.db (table users).
     url: jdbc:h2:file:${revisia.data-dir}/db/userdb
   servlet:
     multipart:
+      # [EXPLICATION] Taille maximale d'un avatar envoyé.
       max-file-size: 2MB
       max-request-size: 2MB
 
 revisia:
   # Compte administrateur créé au démarrage s'il n'existe pas (il valide les comptes enseignants).
+  # [EXPLICATION] Compte ADMIN créé au démarrage s'il n'existe pas (AdminSeeder.java).
   admin:
     email: ${ADMIN_EMAIL:yacinemehdi2005@gmail.com}
     password: ${ADMIN_PASSWORD:admin1234}

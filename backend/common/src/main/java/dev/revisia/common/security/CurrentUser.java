@@ -7,6 +7,10 @@ import dev.revisia.common.error.ApiException;
  * (voir {@link ServiceSecurityFilter}). Il suffit de l'ajouter en paramètre d'une méthode de contrôleur :
  * {@code public QuizDto create(CurrentUser user, ...)}.
  */
+// [EXPLICATION] L'UTILISATEUR CONNECTÉ (id, rôle, nom), lu dans le JWT. « record » = petite classe de données
+// non modifiable.
+// Les contrôleurs le reçoivent en paramètre et vérifient le rôle avec requireTeacher(), requireStudent() ou
+// requireAdmin().
 public record CurrentUser(long id, String role, String name) {
 
     public static final String TEACHER = "TEACHER";
@@ -25,6 +29,8 @@ public record CurrentUser(long id, String role, String name) {
         return ADMIN.equals(role);
     }
 
+    // [EXPLICATION] Lance une erreur 403 si l'utilisateur n'est pas enseignant (contrôle des RÔLES côté
+    // backend).
     public CurrentUser requireTeacher() {
         if (!isTeacher()) throw ApiException.forbidden("Action réservée aux enseignants.");
         return this;

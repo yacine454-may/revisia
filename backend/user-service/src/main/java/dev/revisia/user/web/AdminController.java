@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /** Administration des comptes (rôle ADMIN uniquement, vérifié dans UserService). */
+// [EXPLICATION] CONTRÔLEUR REST de l'ADMINISTRATION : /api/admin/users/... (rôle ADMIN vérifié dans
+// UserService).
 @RestController
 @RequestMapping("/api/admin/users")
 public class AdminController {
@@ -35,6 +37,7 @@ public class AdminController {
     }
 
     /** Donner l'accord à un compte enseignant en attente. */
+    // [EXPLICATION] PUT /api/admin/users/{id}/approve : valider un compte enseignant.
     @PutMapping("/{id}/approve")
     public UserDto approve(CurrentUser admin, @PathVariable long id) {
         return userService.approve(admin, id);
@@ -52,6 +55,7 @@ public class AdminController {
     }
 
     /** Supprimer un compte, ou refuser une demande d'enseignant. */
+    // [EXPLICATION] DELETE /api/admin/users/{id} : supprimer un compte ou refuser une demande.
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(CurrentUser admin, @PathVariable long id) {

@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+// [EXPLICATION] ENTITÉ = la table « quizzes » de la base quizdb. Un objet Quiz = un quiz.
 @Entity
 @Table(name = "quizzes")
 public class Quiz {
@@ -26,6 +27,8 @@ public class Quiz {
 
     /** Cours (course-service) et enseignant (user-service) : simples ids, autres bases. */
     @Column(nullable = false)
+    // [EXPLICATION] Id du cours (course-service) et de l'enseignant (user-service) : de simples nombres, car
+    // ce sont d'autres bases.
     private Long courseId;
 
     @Column(nullable = false)
@@ -43,12 +46,15 @@ public class Quiz {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
+    // [EXPLICATION] État du quiz : GENERATING, DRAFT, PUBLISHED ou FAILED (voir QuizStatus.java).
     private QuizStatus status;
 
     /** Raison de l'échec de génération (statut FAILED). */
     @Column(length = 500)
     private String failureReason;
 
+    // [EXPLICATION] Relation 1 → N : un quiz a plusieurs questions (table questions, colonne quiz_id).
+    // cascade ALL : enregistrer ou supprimer le quiz fait pareil pour ses questions.
     @OneToMany(mappedBy = "quiz", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     private List<Question> questions = new ArrayList<>();
@@ -61,6 +67,7 @@ public class Quiz {
     protected Quiz() {
     }
 
+    // [EXPLICATION] Un nouveau quiz commence toujours en GENERATING.
     public Quiz(Long courseId, Long teacherId, String title, Difficulty difficulty, int requestedCount) {
         this.courseId = courseId;
         this.teacherId = teacherId;

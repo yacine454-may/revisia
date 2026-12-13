@@ -1,5 +1,6 @@
 # Configuration de ai-service (servie par le config-service).
 # Le service est sans état : pas de base de données.
+# [EXPLICATION] Configuration de AI-SERVICE : port 8084, PAS de base de données, réglages du modèle d'IA.
 server:
   port: 8084
 
@@ -13,8 +14,14 @@ spring:
       image: none
       embedding: none
       moderation: none
+    # [EXPLICATION] Connexion au fournisseur d'IA. On utilise le client « OpenAI » de Spring AI, compatible
+    # avec Groq.
+    # Les vraies valeurs (clé, adresse Groq, modèle) viennent des variables d'environnement (fichier
+    # backend/.env).
     openai:
       # La clé n'est JAMAIS écrite ici : définir la variable d'environnement OPENAI_API_KEY.
+      # [EXPLICATION] La clé d'API n'est jamais écrite dans le code : elle vient de la variable
+      # OPENAI_API_KEY.
       api-key: ${OPENAI_API_KEY:}
       # Adresse du fournisseur : OpenAI par défaut. Tout fournisseur compatible avec l'API OpenAI
       # convient (ex. Groq, gratuit : OPENAI_BASE_URL=https://api.groq.com/openai).
@@ -22,7 +29,10 @@ spring:
       chat:
         completions-path: ${OPENAI_COMPLETIONS_PATH:/v1/chat/completions}
         options:
+          # [EXPLICATION] Nom du modèle d'IA (dans notre .env : openai/gpt-oss-120b chez Groq).
           model: ${OPENAI_MODEL:gpt-4o-mini}
+          # [EXPLICATION] Créativité de l'IA : 0 = toujours la même réponse, 1 = très variée. 0.4 = assez
+          # stable.
           temperature: 0.4
   servlet:
     multipart:
@@ -32,4 +42,5 @@ spring:
 revisia:
   ai:
     # Au-delà, le texte du cours est tronqué avant l'envoi à OpenAI (limite le coût et le contexte).
+    # [EXPLICATION] Le texte du cours envoyé à l'IA est coupé à 30 000 caractères (coût et taille maximale).
     max-input-chars: 30000

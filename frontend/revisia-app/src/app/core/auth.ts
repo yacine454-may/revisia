@@ -4,6 +4,8 @@ import { CanActivateFn, Router } from '@angular/router';
 import { catchError, Observable, tap, throwError } from 'rxjs';
 import { AuthResponse, Role, User } from './models';
 
+// [EXPLICATION] Nom sous lequel la session (le jeton JWT + l'utilisateur) est rangée dans le navigateur
+// (localStorage).
 const STORAGE_KEY = 'revisia.auth';
 
 /**
@@ -11,11 +13,14 @@ const STORAGE_KEY = 'revisia.auth';
  * et dans le localStorage (pour rester connecté après un rechargement). La gateway le vérifie.
  */
 @Injectable({ providedIn: 'root' })
+// [EXPLICATION] Service de CONNEXION, partagé par toutes les pages (providedIn: 'root' = une seule instance).
+// Il garde le jeton reçu de user-service et sait qui est connecté et avec quel rôle.
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly session = signal<AuthResponse | null>(restoreSession());
 
+  // [EXPLICATION] L'utilisateur connecté (ou null). Les pages l'utilisent pour afficher son nom, son rôle...
   readonly user = computed(() => this.session()?.user ?? null);
   readonly token = computed(() => this.session()?.token ?? null);
   readonly isTeacher = computed(() => this.user()?.role === 'TEACHER');
@@ -23,6 +28,8 @@ export class AuthService {
   /** Page d'accueil selon le rôle. */
   readonly homeUrl = computed(() => (this.isAdmin() ? '/admin' : this.isTeacher() ? '/teacher/quizzes' : '/student/quizzes'));
 
+  // [EXPLICATION] Connexion : envoie POST /api/auth/login au backend (user-service), puis enregistre le jeton
+  // reçu.
   login(email: string, password: string): Observable<AuthResponse> {
     return this.authenticate('login', { email, password });
   }
@@ -32,6 +39,7 @@ export class AuthService {
     return this.authenticate('register', { name, email, password, role });
   }
 
+  // [EXPLICATION] Déconnexion : efface le jeton du navigateur et revient à la page de connexion.
   logout(): void {
     localStorage.removeItem(STORAGE_KEY);
     this.session.set(null);
@@ -48,6 +56,8 @@ export class AuthService {
   }
 
   /** Enregistre une nouvelle session (connexion, ou nouveau JWT après une modification du profil). */
+  // [EXPLICATION] Range le jeton et l'utilisateur dans le localStorage, pour rester connecté après un
+  // rechargement de la page.
   save(response: AuthResponse): void {
     const expiresAt = Date.now() + response.expiresInSeconds * 1000;
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...response, expiresAt }));
@@ -66,6 +76,9 @@ function restoreSession(): AuthResponse | null {
 }
 
 /** Ajoute "Authorization: Bearer <jwt>" à chaque requête ; déconnecte si la session a expiré (401). */
+// [EXPLICATION] INTERCEPTEUR : passe sur CHAQUE requête HTTP envoyée au backend. Il ajoute l'en-tête
+// Authorization: Bearer <jeton>.
+// Si le backend répond 401 (jeton expiré ou invalide), l'utilisateur est déconnecté.
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const token = auth.token();
@@ -79,6 +92,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 };
 
 /** Route réservée aux utilisateurs connectés, et à un rôle s'il est donné. Le backend vérifie aussi. */
+// [EXPLICATION] GARDE de route (utilisé dans app.routes.ts) : refuse une page si on n'est pas connecté ou pas
+// du bon rôle.
+// C'est seulement du confort : la vraie sécurité est dans le backend, qui revérifie le jeton.
 export const roleGuard = (role?: Role): CanActivateFn => () => {
   const auth = inject(AuthService);
   const router = inject(Router);

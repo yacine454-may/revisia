@@ -8,6 +8,9 @@ import { Api } from '../../core/api';
  * [FRONTEND - composant web n°3] Explication d'une question par l'IA, affichée au fil de l'eau (SSE) :
  * chaque événement "delta" ajoute un morceau de texte ; "done" termine ; "error" affiche un message.
  */
+// [EXPLICATION] COMPOSANT réutilisable : le bouton « Expliquer avec l'IA » et le texte de l'explication, qui
+// s'écrit mot après mot.
+// Utilisé dans la page de résultat, pour chaque question ratée.
 @Component({
   selector: 'app-streaming-explanation',
   imports: [MatButtonModule, MatIconModule],
@@ -47,6 +50,8 @@ export class StreamingExplanationComponent {
     inject(DestroyRef).onDestroy(() => this.subscription?.unsubscribe()); // quitter la page = couper le flux
   }
 
+  // [EXPLICATION] Clic sur le bouton : demande l'explication à ai-service (SSE). Chaque morceau reçu
+  // (événement delta) est ajouté au texte affiché.
   protected start(): void {
     this.subscription?.unsubscribe();
     this.text.set('');

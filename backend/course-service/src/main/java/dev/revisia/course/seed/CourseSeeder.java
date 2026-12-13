@@ -20,6 +20,8 @@ import java.util.List;
  * Les PDF sont générés (PDFBox) puis passent par le MÊME extracteur qu'un vrai dépôt.
  * quiz-service crée ses quiz de démo sur ces ids.
  */
+// [EXPLICATION] 6 cours de DÉMO créés au premier démarrage (photosynthèse, système solaire...).
+// Le PDF est fabriqué par SimplePdfWriter puis lu par le même extracteur qu'un vrai dépôt.
 @Component
 public class CourseSeeder implements ApplicationRunner {
 
@@ -78,6 +80,7 @@ public class CourseSeeder implements ApplicationRunner {
 
     @Override
     @Transactional
+    // [EXPLICATION] Exécuté au démarrage ; ne fait rien si la table contient déjà des cours.
     public void run(ApplicationArguments args) {
         if (courses.count() > 0) return;
         int i = 0;

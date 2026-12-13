@@ -12,6 +12,9 @@ import org.springframework.stereotype.Component;
  * TEACHER/STUDENT, qui refuserait ADMIN. On la passe en texte. L'instruction est sans effet si c'est déjà fait.
  * (Hibernate, en mode ddl-auto=update, ajoute des colonnes mais ne change jamais le type d'une colonne existante.)
  */
+// [EXPLICATION] Petite mise à jour de la base au démarrage : la colonne role passe en texte pour accepter
+// ADMIN.
+// Utile seulement pour une ancienne base ; sans effet sinon.
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class SchemaUpgrade implements ApplicationRunner {

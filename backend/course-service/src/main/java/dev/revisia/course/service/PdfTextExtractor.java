@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 
 /** Extrait le texte d'un PDF (PDFBox 3). Refuse les PDF illisibles ou sans texte (scannés). */
+// [EXPLICATION] EXTRACTION DU TEXTE d'un PDF avec la bibliothèque PDFBox. Un PDF scanné (images seulement)
+// est refusé.
 @Component
 public class PdfTextExtractor {
 
@@ -21,6 +23,7 @@ public class PdfTextExtractor {
 
     public Extraction extract(byte[] pdf) {
         try (PDDocument doc = Loader.loadPDF(pdf)) {
+            // [EXPLICATION] PDFTextStripper lit tout le texte de toutes les pages.
             String text = new PDFTextStripper().getText(doc).strip();
             if (text.isBlank()) {
                 throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY,

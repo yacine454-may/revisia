@@ -11,6 +11,8 @@ import { QuizSummary } from './models';
  * (la page « Mes quiz » le lit et se met à jour toute seule).
  */
 @Injectable({ providedIn: 'root' })
+// [EXPLICATION] Notifications de l'ENSEIGNANT : écoute le flux SSE /api/quizzes/events de quiz-service.
+// Démarré par app.ts quand un enseignant est connecté.
 export class TeacherNotifications {
   private readonly api = inject(Api);
   private readonly snackBar = inject(MatSnackBar);
@@ -36,6 +38,8 @@ export class TeacherNotifications {
     this.subscription = undefined;
   }
 
+  // [EXPLICATION] Affiche un message en bas de l'écran : « Brouillon prêt » (bouton Relire) ou « Échec de la
+  // génération ».
   private notify(quiz: QuizSummary): void {
     this.lastUpdate.set(quiz);
     if (quiz.status === 'DRAFT') {
@@ -46,6 +50,7 @@ export class TeacherNotifications {
     }
   }
 
+  // [EXPLICATION] Si la connexion est coupée (service redémarré...), on réessaie 5 secondes plus tard.
   private reconnect(): void {
     this.subscription = undefined;
     timer(5000).subscribe(() => this.start());

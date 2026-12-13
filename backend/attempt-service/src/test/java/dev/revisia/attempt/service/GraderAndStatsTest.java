@@ -14,6 +14,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+// [EXPLICATION] TEST UNITAIRE de la correction (Grader) et des statistiques (StatsService), sur un petit quiz
+// inventé.
 class GraderAndStatsTest {
 
     /** Quiz de 2 questions : Q10 (bonne réponse 101), Q20 (bonne réponse 202). */

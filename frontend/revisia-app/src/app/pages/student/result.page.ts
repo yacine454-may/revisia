@@ -7,6 +7,7 @@ import { Api, errorMessage } from '../../core/api';
 import { CorrectedQuestion } from '../../core/models';
 import { StreamingExplanationComponent } from '../../shared/components/streaming-explanation.component';
 
+// [EXPLICATION] Message affiché selon la note (bonne, moyenne, faible).
 const LEVELS = {
   ok: 'Excellent travail !',
   warn: 'Pas mal, revoyez les questions ratées.',
@@ -14,6 +15,10 @@ const LEVELS = {
 };
 
 /** [FRONTEND - page étudiant] Note sur 20, correction détaillée et explication de l'IA en streaming. */
+// [EXPLICATION] PAGE /student/quizzes/:id/result : le RÉSULTAT d'un quiz : la note sur 20, la correction de
+// chaque question et l'explication de l'IA.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-result-page',
   imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink, StreamingExplanationComponent],
@@ -21,6 +26,7 @@ const LEVELS = {
     @if (result.hasValue()) {
       @let summary = result.value().summary;
       @let level = levelOf(summary.grade20);
+      <!-- [EXPLICATION] Le cercle avec la note sur 20, le titre du quiz et le nombre de bonnes réponses. -->
       <section class="card score">
         <div class="ring" [style.--percent]="summary.grade20 * 5" [style.--color]="'var(--' + level + ')'">
           <strong>{{ summary.grade20 }}</strong><small>/20</small>
@@ -33,6 +39,7 @@ const LEVELS = {
       </section>
 
       <h2 class="section-title">Correction</h2>
+      <!-- [EXPLICATION] La correction : pour chaque question, juste ou faux, les réponses choisies et les bonnes réponses. -->
       @for (q of result.value().questions; track q.questionId; let i = $index) {
         <section class="card question">
           <div class="row">
@@ -55,6 +62,7 @@ const LEVELS = {
           </ul>
           @if (!q.chosenChoiceIds.length) { <p class="muted small">Vous n'avez pas répondu à cette question.</p> }
           @if (q.explanation) { <p class="explanation"><mat-icon>lightbulb</mat-icon>{{ q.explanation }}</p> }
+          <!-- [EXPLICATION] Question ratée : bouton « Expliquer avec l'IA » (composant shared/components/streaming-explanation). -->
           @if (!q.correct) { <app-streaming-explanation [question]="q.statement" [context]="contextFor(q)" /> }
         </section>
       }
@@ -87,9 +95,12 @@ const LEVELS = {
     .explanation mat-icon { color: var(--warn); flex: none; }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page.
 export class ResultPage {
   readonly id = input.required<string>();
 
+  // [EXPLICATION] Le résultat de l'étudiant pour ce quiz, lu dans attempt-service (GET
+  // /api/attempts/quiz/{id}).
   protected readonly result = inject(Api).myResult(this.id);
   protected readonly levels = LEVELS;
   protected readonly message = errorMessage;
@@ -99,6 +110,8 @@ export class ResultPage {
   }
 
   /** Contexte donné à l'IA : la réponse de l'étudiant, la bonne réponse et l'explication validée par l'enseignant. */
+  // [EXPLICATION] Texte envoyé à l'IA avec la question : la réponse de l'étudiant, la bonne réponse et
+  // l'explication de l'enseignant.
   protected contextFor(q: CorrectedQuestion): string {
     const texts = (ids: number[]) => q.choices.filter((c) => ids.includes(c.id)).map((c) => c.text).join(' ; ') || 'aucune réponse';
     return `Réponse de l'étudiant : ${texts(q.chosenChoiceIds)}. Bonne(s) réponse(s) : ${texts(q.correctChoiceIds)}. `

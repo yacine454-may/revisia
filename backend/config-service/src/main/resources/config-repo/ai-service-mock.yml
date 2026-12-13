@@ -1,5 +1,7 @@
 # Profil "mock" de ai-service (plan B hors ligne) : chargé en plus de ai-service.yml
 # quand le service est lancé avec --spring.profiles.active=mock.
+# [EXPLICATION] Profil « mock » (lancement avec start-all.ps1 -Mock) : pas d'appel à une vraie IA,
+# c'est MockChatModel.java qui répond avec un faux quiz. Utile sans Internet ou sans clé.
 spring:
   ai:
     model:

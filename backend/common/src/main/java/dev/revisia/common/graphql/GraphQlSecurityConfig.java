@@ -16,6 +16,8 @@ import org.springframework.http.HttpHeaders;
 
 import java.util.Map;
 
+// [EXPLICATION] Sécurité de GraphQL. Utilisée seulement par quiz-service et attempt-service, les deux
+// services qui ont un /graphql.
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnClass(WebGraphQlInterceptor.class)
 /** Active seulement dans les services qui utilisent GraphQL (quiz-service, attempt-service). */
@@ -23,6 +25,9 @@ public class GraphQlSecurityConfig {
 
     /** Place l'utilisateur du JWT (vérifié ici, par le service lui-même) dans le contexte GraphQL. */
     @Bean
+    // [EXPLICATION] Avant chaque requête GraphQL : lit le JWT et range l'utilisateur dans le contexte GraphQL
+    // (clé "currentUser").
+    // Les contrôleurs GraphQL le récupèrent avec @ContextValue CurrentUser currentUser.
     WebGraphQlInterceptor currentUserInterceptor(JwtVerifier jwt) {
         return (request, chain) -> {
             CurrentUser user = jwt.verify(request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION));
@@ -36,6 +41,8 @@ public class GraphQlSecurityConfig {
 
     /** Traduit nos ApiException en erreurs GraphQL lisibles (message + catégorie). */
     @Bean
+    // [EXPLICATION] Une ApiException lancée pendant une requête GraphQL devient une erreur GraphQL lisible
+    // (champ "errors" de la réponse).
     DataFetcherExceptionResolverAdapter apiExceptionResolver() {
         return new DataFetcherExceptionResolverAdapter() {
             @Override

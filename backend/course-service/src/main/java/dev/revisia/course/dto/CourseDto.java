@@ -5,6 +5,8 @@ import dev.revisia.course.domain.Course;
 import java.time.Instant;
 
 /** Vue d'un cours pour le frontend (sans le texte extrait, qui peut être long). */
+// [EXPLICATION] JSON d'un cours renvoyé au frontend (sans le texte du PDF, trop long). Contient l'URL de la
+// couverture et du PDF.
 public record CourseDto(Long id, Long teacherId, String title, String description, int pageCount,
                         String coverUrl, String pdfUrl, Instant createdAt) {
 

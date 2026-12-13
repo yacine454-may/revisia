@@ -33,6 +33,8 @@ import java.util.List;
  * REST : les ACTIONS simples (lancer une génération, publier, supprimer, déposer une image)
  * et les lectures côté étudiant. La relecture détaillée passe par GraphQL (QuizGraphQlController).
  */
+// [EXPLICATION] CONTRÔLEUR REST des quiz : les actions simples (générer, publier, supprimer) et les pages
+// étudiant.
 @RestController
 public class QuizRestController {
 
@@ -49,6 +51,7 @@ public class QuizRestController {
     // ----- Enseignant -----
 
     /** 202 Accepted : la demande est prise en compte, le résultat arrivera plus tard (SSE). */
+    // [EXPLICATION] POST /api/quizzes : lancer une génération. Réponse 202 Accepted = « c'est en cours ».
     @PostMapping("/api/quizzes")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public QuizSummary generate(CurrentUser user, @Valid @RequestBody GenerateQuizRequest request) {
@@ -60,6 +63,7 @@ public class QuizRestController {
         return quizService.mine(user);
     }
 
+    // [EXPLICATION] POST /api/quizzes/{id}/publish : publier le quiz.
     @PostMapping("/api/quizzes/{id}/publish")
     public QuizSummary publish(CurrentUser user, @PathVariable long id) {
         return quizService.publish(user, id);
@@ -84,6 +88,8 @@ public class QuizRestController {
     }
 
     /** Flux SSE : l'enseignant est prévenu quand un brouillon est prêt (ou en échec). */
+    // [EXPLICATION] GET /api/quizzes/events : le flux SSE (text/event-stream) des notifications de
+    // l'enseignant.
     @GetMapping(value = "/api/quizzes/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter events(CurrentUser user) {
         return notifications.subscribe(user.requireTeacher().id());
@@ -91,11 +97,13 @@ public class QuizRestController {
 
     // ----- Étudiant -----
 
+    // [EXPLICATION] GET /api/quizzes/published : les quiz publiés (catalogue de l'étudiant).
     @GetMapping("/api/quizzes/published")
     public List<QuizSummary> published(CurrentUser user, @RequestParam(required = false) Long courseId) {
         return quizService.published(courseId);
     }
 
+    // [EXPLICATION] GET /api/quizzes/{id}/play : le quiz à passer, sans les bonnes réponses.
     @GetMapping("/api/quizzes/{id}/play")
     public StudentQuiz play(CurrentUser user, @PathVariable long id) {
         return quizService.studentQuiz(id);

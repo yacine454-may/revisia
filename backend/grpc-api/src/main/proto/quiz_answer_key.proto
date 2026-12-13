@@ -1,6 +1,10 @@
 // Contrat gRPC entre attempt-service (client) et quiz-service (serveur).
 // Pourquoi gRPC ici : appel INTERNE entre services, fréquent (chaque correction), contrat typé et compilé,
 // et les bonnes réponses ne transitent jamais par le navigateur ni par la gateway.
+// [EXPLICATION] MODULE grpc-api : le CONTRAT gRPC, écrit en Protocol Buffers (.proto).
+// Au « mvnw package », Maven GÉNÈRE des classes Java à partir de ce fichier (dans grpc-api/target) :
+// le serveur (quiz-service) et le client (attempt-service) utilisent ces classes. Les deux sont donc toujours
+// d'accord sur le format.
 syntax = "proto3";
 
 package revisia.quiz;
@@ -8,6 +12,7 @@ package revisia.quiz;
 option java_multiple_files = true;
 option java_package = "dev.revisia.grpc.quiz";
 
+// [EXPLICATION] Le SERVICE gRPC et ses 2 méthodes (rpc) : ce qu'attempt-service peut demander à quiz-service.
 service QuizAnswerKeyService {
   // Corrigé complet d'un quiz publié (bonnes réponses + énoncés pour le détail du résultat).
   rpc GetAnswerKey (AnswerKeyRequest) returns (AnswerKey);
@@ -15,10 +20,14 @@ service QuizAnswerKeyService {
   rpc ListPublishedQuizzes (ListPublishedRequest) returns (PublishedQuizList);
 }
 
+// [EXPLICATION] MESSAGE = un objet échangé. Le numéro (= 1, = 2...) identifie chaque champ dans le format
+// binaire.
 message AnswerKeyRequest {
   int64 quiz_id = 1;
 }
 
+// [EXPLICATION] Le CORRIGÉ d'un quiz : titre, enseignant, publié ou non, et les questions (« repeated » =
+// liste).
 message AnswerKey {
   int64 quiz_id = 1;
   string title = 2;
@@ -27,6 +36,7 @@ message AnswerKey {
   repeated QuestionKey questions = 5;
 }
 
+// [EXPLICATION] Une question avec ses choix et le(s) id(s) de la bonne réponse.
 message QuestionKey {
   int64 question_id = 1;
   string statement = 2;

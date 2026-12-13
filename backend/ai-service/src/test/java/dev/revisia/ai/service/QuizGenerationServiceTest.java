@@ -18,6 +18,8 @@ import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+// [EXPLICATION] TEST UNITAIRE de la génération : l'IA est remplacée par un faux objet (mock) ;
+// on vérifie que les questions mal formées sont écartées et que les valeurs par défaut sont appliquées.
 class QuizGenerationServiceTest {
 
     private ChatClient chatClient;

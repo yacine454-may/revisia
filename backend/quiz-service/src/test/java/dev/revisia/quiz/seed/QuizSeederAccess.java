@@ -5,6 +5,7 @@ import dev.revisia.quiz.domain.Choice;
 import java.util.List;
 
 /** Accès de test aux données du seed (types package-private). */
+// [EXPLICATION] Outil pour les TESTS : donne accès aux questions de démo (QuizSeeder) depuis le dossier test.
 public final class QuizSeederAccess {
 
     private QuizSeederAccess() {

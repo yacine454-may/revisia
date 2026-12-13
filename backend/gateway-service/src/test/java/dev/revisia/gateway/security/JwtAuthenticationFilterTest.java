@@ -5,6 +5,7 @@ import org.springframework.http.HttpMethod;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+// [EXPLICATION] TEST UNITAIRE : vérifie quelles routes sont publiques et lesquelles demandent un JWT.
 class JwtAuthenticationFilterTest {
 
     @Test

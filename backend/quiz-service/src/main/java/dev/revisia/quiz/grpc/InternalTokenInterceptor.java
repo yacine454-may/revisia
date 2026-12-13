@@ -13,6 +13,8 @@ import org.springframework.stereotype.Component;
  * Le serveur gRPC (port 9093) donne les BONNES RÉPONSES des quiz : seul un service qui connaît le secret interne
  * (métadonnée x-internal-token) peut l'appeler. Sans lui, l'appel est refusé (PERMISSION_DENIED).
  */
+// [EXPLICATION] SÉCURITÉ du serveur gRPC : chaque appel doit contenir le secret interne (x-internal-token).
+// Sinon refus (PERMISSION_DENIED). Seul attempt-service connaît ce secret.
 @Component
 @GlobalServerInterceptor
 public class InternalTokenInterceptor implements ServerInterceptor {

@@ -6,6 +6,7 @@ import org.springframework.ai.chat.client.ChatClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+// [EXPLICATION] TEST UNITAIRE du faux modèle : il produit bien un quiz JSON et une explication mot par mot.
 class MockChatModelTest {
 
     private final ChatClient client = ChatClient.builder(new MockChatModel()).build();

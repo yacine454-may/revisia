@@ -36,6 +36,8 @@ import java.util.stream.IntStream;
  * - un quiz n'est modifiable qu'en DRAFT ;
  * - un étudiant ne voit que des quiz PUBLISHED, sans les bonnes réponses.
  */
+// [EXPLICATION] LOGIQUE MÉTIER des quiz : toutes les règles et tous les contrôles de droits sont ICI (côté
+// serveur).
 @Service
 public class QuizService {
 
@@ -60,6 +62,10 @@ public class QuizService {
 
     /** Crée le quiz en GENERATING et rend la main tout de suite ; l'IA travaille en arrière-plan. */
     @Transactional
+    // [EXPLICATION] ÉTAPE 1 de la génération (bouton « Générer ») :
+    // 1) récupère le texte du cours chez course-service, 2) crée le quiz en GENERATING,
+    // 3) publie un événement pour le worker, 4) répond TOUT DE SUITE (202). L'IA travaille ensuite en
+    // arrière-plan.
     public QuizSummary requestGeneration(CurrentUser teacher, GenerateQuizRequest request) {
         teacher.requireTeacher();
         CourseText course = courseClient.courseText(request.courseId());
@@ -67,11 +73,14 @@ public class QuizService {
             throw ApiException.forbidden("Ce cours appartient à un autre enseignant.");
         }
         // Idempotence : un double clic ne lance pas deux générations.
+        // [EXPLICATION] Anti double-clic : une seule génération à la fois pour un même cours.
         if (quizzes.existsByCourseIdAndTeacherIdAndStatus(course.id(), teacher.id(), QuizStatus.GENERATING)) {
             throw ApiException.conflict("Une génération est déjà en cours pour ce cours.");
         }
         Quiz quiz = quizzes.save(new Quiz(course.id(), teacher.id(), "Quiz – " + course.title(),
                 request.difficulty(), request.questionCount()));
+        // [EXPLICATION] Événement lu par QuizGenerationWorker, seulement APRÈS l'enregistrement en base
+        // (AFTER_COMMIT).
         events.publishEvent(new GenerationRequestedEvent(quiz.getId(), teacher.id(), course.text(),
                 request.questionCount(), request.difficulty()));
         return QuizSummary.from(quiz);
@@ -94,6 +103,9 @@ public class QuizService {
 
     /** Appelé par le worker : ajoute les questions valides proposées par l'IA, passe en DRAFT. */
     @Transactional
+    // [EXPLICATION] ÉTAPE 3 : appelée par le worker quand l'IA a répondu.
+    // On garde seulement les questions valides (QuestionRules), puis le quiz passe en DRAFT (ou FAILED s'il
+    // n'en reste aucune).
     public QuizSummary completeGeneration(long quizId, GeneratedQuiz generated) {
         Quiz quiz = quizzes.findById(quizId).orElse(null);
         if (quiz == null || quiz.getStatus() != QuizStatus.GENERATING) return null; // supprimé entre-temps
@@ -158,6 +170,8 @@ public class QuizService {
     }
 
     @Transactional
+    // [EXPLICATION] Relecture : l'enseignant modifie une question (appelé par la mutation GraphQL
+    // updateQuestion).
     public TeacherQuestion updateQuestion(CurrentUser teacher, long questionId, QuestionInput input) {
         Question question = editableQuestion(teacher, questionId);
         QuestionRules.validate(input);
@@ -197,6 +211,8 @@ public class QuizService {
 
     /** L'enseignant DÉCIDE : seul ce passage rend le quiz visible aux étudiants. */
     @Transactional
+    // [EXPLICATION] PUBLICATION : seul l'enseignant décide. Le quiz passe en PUBLISHED et devient visible par
+    // les étudiants.
     public QuizSummary publish(CurrentUser teacher, long quizId) {
         Quiz quiz = editable(teacher, quizId);
         if (quiz.getQuestions().isEmpty()) {
@@ -228,6 +244,7 @@ public class QuizService {
 
     /** Quiz à passer : publié uniquement, et SANS les bonnes réponses. */
     @Transactional(readOnly = true)
+    // [EXPLICATION] Quiz pour l'ÉTUDIANT : seulement s'il est publié, et sans les bonnes réponses.
     public StudentQuiz studentQuiz(long quizId) {
         Quiz quiz = quizzes.findById(quizId)
                 .filter(q -> q.getStatus() == QuizStatus.PUBLISHED)
@@ -238,6 +255,7 @@ public class QuizService {
     // ===================== Interne (gRPC) =====================
 
     @Transactional(readOnly = true)
+    // [EXPLICATION] Pour gRPC : le quiz AVEC les bonnes réponses, demandé par attempt-service pour corriger.
     public Quiz quizWithAnswers(long quizId) {
         Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> ApiException.notFound("Quiz introuvable."));
         quiz.getQuestions().forEach(q -> q.getChoices().size()); // charge les choix dans la transaction
@@ -257,6 +275,7 @@ public class QuizService {
 
     // ===================== Contrôles d'accès =====================
 
+    // [EXPLICATION] Contrôle d'accès : il faut être enseignant ET propriétaire du quiz, sinon 403.
     private Quiz owned(CurrentUser teacher, long quizId) {
         teacher.requireTeacher();
         Quiz quiz = quizzes.findById(quizId).orElseThrow(() -> ApiException.notFound("Quiz introuvable."));
@@ -264,6 +283,7 @@ public class QuizService {
         return quiz;
     }
 
+    // [EXPLICATION] Contrôle d'état : on ne modifie qu'un BROUILLON (DRAFT), sinon 409.
     private Quiz editable(CurrentUser teacher, long quizId) {
         Quiz quiz = owned(teacher, quizId);
         if (quiz.getStatus() != QuizStatus.DRAFT) {

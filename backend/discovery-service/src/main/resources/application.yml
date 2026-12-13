@@ -1,5 +1,6 @@
 # Le serveur Eureka n'utilise pas le config-service : il doit pouvoir démarrer seul, en premier
 # (avec le config-service), car tous les autres services en dépendent.
+# [EXPLICATION] Configuration d'EUREKA (l'annuaire), port 8761. Tableau de bord : http://localhost:8761
 server:
   port: 8761
 

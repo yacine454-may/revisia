@@ -18,6 +18,8 @@ import org.springframework.web.client.RestClientException;
 import java.util.stream.Collectors;
 
 /** Réponses d'erreur au format RFC 7807 (ProblemDetail), sans stacktrace. */
+// [EXPLICATION] GESTION DES ERREURS propre à ai-service (passe avant celle du module common).
+// Problème avec le fournisseur d'IA (clé, quota, panne) → 502 « Service IA indisponible ».
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE) // passe avant le gestionnaire générique du module common (erreurs IA → 502)
 public class GlobalExceptionHandler {

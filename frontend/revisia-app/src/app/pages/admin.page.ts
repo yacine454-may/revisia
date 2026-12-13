@@ -17,6 +17,10 @@ import { Role, ROLE_LABELS, User } from '../core/models';
  * [FRONTEND - page administrateur] Validation des comptes enseignants (seul l'administrateur peut donner son accord)
  * et gestion de tous les comptes : rôle, nouveau mot de passe (« mot de passe oublié »), suppression.
  */
+// [EXPLICATION] PAGE /admin : page de l'administrateur. Il valide ou refuse les comptes enseignants, change
+// les rôles, définit un nouveau mot de passe ou supprime un compte.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-admin-page',
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule,
@@ -25,6 +29,7 @@ import { Role, ROLE_LABELS, User } from '../core/models';
     <header class="page-header"><div><h1>Administration</h1><p>Validez les comptes enseignants et gérez les comptes.</p></div></header>
     @if (users.isLoading() || busy()) { <mat-progress-bar mode="indeterminate" /> }
 
+    <!-- [EXPLICATION] Les 4 compteurs du haut : comptes, étudiants, enseignants, demandes en attente. -->
     <div class="kpis">
       <div class="card kpi"><mat-icon>group</mat-icon><strong>{{ list().length }}</strong><span>comptes</span></div>
       <div class="card kpi"><mat-icon>school</mat-icon><strong>{{ count('STUDENT') }}</strong><span>étudiants</span></div>
@@ -33,6 +38,7 @@ import { Role, ROLE_LABELS, User } from '../core/models';
     </div>
 
     <section class="card">
+      <!-- [EXPLICATION] Liste des enseignants qui attendent l'accord de l'administrateur (approved = false). -->
       <h2><mat-icon>how_to_reg</mat-icon> Demandes de comptes enseignants</h2>
       @for (u of pending(); track u.id) {
         <div class="request">
@@ -48,6 +54,7 @@ import { Role, ROLE_LABELS, User } from '../core/models';
 
     <section class="card">
       <div class="row">
+        <!-- [EXPLICATION] Tableau de tous les comptes, filtré par la barre de recherche. -->
         <h2><mat-icon>manage_accounts</mat-icon> Tous les comptes</h2>
         <span class="spacer"></span>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -97,10 +104,12 @@ import { Role, ROLE_LABELS, User } from '../core/models';
     .danger { color: var(--bad); }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page administrateur.
 export class AdminPage {
   private readonly api = inject(Api);
   private readonly snackBar = inject(MatSnackBar);
 
+  // [EXPLICATION] Liste de tous les comptes, chargée depuis user-service (GET /api/admin/users).
   protected readonly users = this.api.adminUsers();
   protected readonly list = computed(() => (this.users.hasValue() ? this.users.value() : []));
   protected readonly pending = computed(() => this.list().filter((u) => !u.approved));
@@ -120,6 +129,7 @@ export class AdminPage {
     return this.list().filter((u) => u.role === role && u.approved).length;
   }
 
+  // [EXPLICATION] Bouton Accepter : le compte enseignant est validé et peut se connecter.
   protected approve(user: User): void {
     this.call(this.api.approveUser(user.id), `Compte de ${user.name} validé : il peut se connecter.`, (u) => this.replace(u));
   }
@@ -134,6 +144,8 @@ export class AdminPage {
   }
 
   /** « Mot de passe oublié » : l'administrateur définit un nouveau mot de passe et le communique à l'utilisateur. */
+  // [EXPLICATION] « Mot de passe oublié » : l'administrateur tape un nouveau mot de passe et le donne à
+  // l'utilisateur.
   protected resetPassword(user: User): void {
     const password = prompt(`Nouveau mot de passe pour ${user.name} (8 caractères minimum) :`);
     if (!password) return;
@@ -153,6 +165,8 @@ export class AdminPage {
     this.users.update((list) => list?.filter((u) => u.id !== user.id) ?? []);
   }
 
+  // [EXPLICATION] Outil commun à toutes les actions : barre de chargement, appel au backend, puis message de
+  // réussite ou d'erreur.
   private call<T>(request: Observable<T>, success: string, onSuccess: (value: T) => void): void {
     this.busy.set(true);
     request.subscribe({

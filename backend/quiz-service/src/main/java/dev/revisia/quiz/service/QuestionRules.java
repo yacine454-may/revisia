@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Set;
 
 /** Règles de validité d'une question, selon son type. Testées dans QuestionRulesTest. */
+// [EXPLICATION] RÈGLES d'une question valide : énoncé rempli, 2 à 6 réponses, pas de doublon,
+// le bon nombre de bonnes réponses selon le type. Utilisées pour les questions de l'IA ET celles de
+// l'enseignant.
 public final class QuestionRules {
 
     public static final int MIN_CHOICES = 2;

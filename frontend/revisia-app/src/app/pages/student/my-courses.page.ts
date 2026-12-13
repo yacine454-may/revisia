@@ -11,6 +11,10 @@ import { Api } from '../../core/api';
  * avec sa moyenne, ses résultats et l'accès au PDF pour réviser.
  * Calculé à partir de trois lectures : mes tentatives (quizId) → quiz publiés (courseId) → cours.
  */
+// [EXPLICATION] PAGE /student/courses : « Mes cours » : les cours sur lesquels l'étudiant a passé des quiz,
+// avec sa moyenne et un bouton pour relire le PDF.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-my-courses-page',
   imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink, DecimalPipe],
@@ -21,6 +25,7 @@ import { Api } from '../../core/api';
     @if (loading()) { <mat-progress-bar mode="indeterminate" /> }
 
     <div class="grid">
+      <!-- [EXPLICATION] Une carte par cours : image, moyenne, liste des quiz passés et bouton « Revoir le cours ». -->
       @for (item of myCourses(); track item.course.id) {
         <article class="card course">
           <div class="cover" [style.background-image]="item.course.coverUrl ? 'url(' + item.course.coverUrl + ')' : null">
@@ -66,6 +71,8 @@ import { Api } from '../../core/api';
     .actions { padding: 8px 18px 18px; }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page : 3 lectures (mes tentatives, les quiz publiés, les cours) combinées dans
+// myCourses.
 export class MyCoursesPage {
   protected readonly api = inject(Api);
   private readonly attempts = this.api.myAttempts();
@@ -76,6 +83,8 @@ export class MyCoursesPage {
     this.attempts.isLoading() || this.quizzes.isLoading() || this.courses.isLoading());
 
   /** Cours ayant au moins une tentative de l'étudiant, avec la moyenne de ses notes. */
+  // [EXPLICATION] Pour chaque cours : les tentatives de l'étudiant sur ses quiz et leur moyenne. Les cours
+  // sans tentative sont retirés.
   protected readonly myCourses = computed(() => {
     const attempts = this.attempts.hasValue() ? this.attempts.value() : [];
     const quizzes = this.quizzes.hasValue() ? this.quizzes.value() : [];

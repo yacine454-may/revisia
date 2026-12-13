@@ -15,6 +15,10 @@ const average = (list: AttemptSummary[]) => list.reduce((sum, a) => sum + a.grad
  * d'un bulletin scolaire), avec la moyenne de chaque cours, la moyenne générale et une appréciation. Imprimable.
  * Calculé à partir de trois lectures : mes tentatives (attempt-service) → quiz publiés (quiz-service) → cours (course-service).
  */
+// [EXPLICATION] PAGE /student/bulletin : « Mon bulletin » : les notes regroupées par cours, comme des
+// matières, avec les moyennes et une appréciation. Imprimable.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-bulletin-page',
   imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink, DatePipe, DecimalPipe],
@@ -28,6 +32,7 @@ const average = (list: AttemptSummary[]) => list.reduce((sum, a) => sum + a.grad
     @if (loading()) { <mat-progress-bar mode="indeterminate" class="no-print" /> }
 
     @if (attemptList().length) {
+      <!-- [EXPLICATION] En-tête du bulletin : nom de l'étudiant, nombre de quiz et moyenne générale avec son appréciation. -->
       <div class="card head">
         @if (user()?.avatarUrl) { <img [src]="user()!.avatarUrl" alt="" /> }
         <div class="spacer">
@@ -42,6 +47,7 @@ const average = (list: AttemptSummary[]) => list.reduce((sum, a) => sum + a.grad
         </div>
       </div>
 
+      <!-- [EXPLICATION] Un bloc par cours (une « matière ») avec le tableau de ses notes. -->
       @for (group of groups(); track group.title) {
         <section class="card subject">
           <div class="row subject-head">
@@ -89,6 +95,7 @@ const average = (list: AttemptSummary[]) => list.reduce((sum, a) => sum + a.grad
     @media print { .no-print { display: none !important; } }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page.
 export class BulletinPage {
   private readonly api = inject(Api);
   protected readonly user = inject(AuthService).user;
@@ -103,6 +110,7 @@ export class BulletinPage {
   protected readonly passed = computed(() => this.attemptList().filter((a) => a.grade20 >= 10).length);
 
   /** Une « matière » par cours : ses quiz passés (du plus ancien au plus récent) et sa moyenne. */
+  // [EXPLICATION] Regroupe les tentatives par cours et calcule la moyenne de chaque cours.
   protected readonly groups = computed(() => {
     const quizzes = this.quizzes.hasValue() ? this.quizzes.value() : [];
     const courses = this.courses.hasValue() ? this.courses.value() : [];
@@ -119,6 +127,7 @@ export class BulletinPage {
 
   protected readonly mentionOf = mention;
 
+  // [EXPLICATION] Bouton Imprimer : ouvre l'impression du navigateur (on peut enregistrer en PDF).
   protected print(): void {
     window.print();
   }

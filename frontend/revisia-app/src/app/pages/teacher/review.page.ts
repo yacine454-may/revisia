@@ -14,6 +14,11 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
  * [FRONTEND - page enseignant] Relecture d'un brouillon (GraphQL) : corriger, supprimer, ajouter des questions,
  * puis PUBLIER. C'est ici que s'applique « l'IA propose, l'enseignant décide ».
  */
+// [EXPLICATION] PAGE /teacher/quizzes/:id/review : RELECTURE d'un brouillon. L'enseignant corrige, supprime
+// ou ajoute des questions, puis PUBLIE. C'est ici que « l'IA propose, l'enseignant décide ». Les données
+// passent par GraphQL.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-review-page',
   imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink, QuestionEditorComponent, StatusBadgeComponent],
@@ -23,6 +28,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
       @let q = quiz.value();
       <header class="page-header">
         <div class="title">
+          <!-- [EXPLICATION] Le titre du quiz, modifiable tant que c'est un brouillon (renameQuiz). -->
           <input class="title-input" [value]="q.title" [readonly]="!editable()" (change)="rename($any($event.target).value)"
                  aria-label="Titre du quiz" />
           <div class="row">
@@ -33,6 +39,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
           </div>
         </div>
         @if (editable()) {
+          <!-- [EXPLICATION] Bouton « Publier » : le quiz devient visible par les étudiants et n'est plus modifiable. -->
           <button mat-flat-button (click)="publish(q)" [disabled]="!q.questions.length || busy()">
             <mat-icon>publish</mat-icon> Publier pour les étudiants
           </button>
@@ -49,12 +56,14 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
       @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
 
       <div class="stack">
+        <!-- [EXPLICATION] Un éditeur par question (composant shared/components/question-editor). Il émet save, remove et imageSelected ; la page appelle alors l'API. -->
         @for (question of q.questions; track question.id; let i = $index) {
           <app-question-editor [question]="question" [index]="i + 1" [readonly]="!editable()"
             (save)="update(question, $event)" (remove)="removeQuestion(question)" (imageSelected)="uploadImage(question, $event)" />
         }
         @if (editable()) {
           <h2 class="section-title">Ajouter une question</h2>
+          <!-- [EXPLICATION] Éditeur vide en bas de page, pour AJOUTER une question écrite par l'enseignant. -->
           <app-question-editor (save)="add(q, $event)" />
         }
       </div>
@@ -74,6 +83,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
               background: var(--info-bg); color: var(--info); }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page.
 export class ReviewPage {
   readonly id = input.required<string>();
 
@@ -81,13 +91,16 @@ export class ReviewPage {
   private readonly snackBar = inject(MatSnackBar);
   private readonly router = inject(Router);
 
+  // [EXPLICATION] Le brouillon complet (questions + bonnes réponses), lu en GraphQL dans quiz-service.
   protected readonly quiz = this.api.quizToReview(this.id);
   protected readonly labels = DIFFICULTY_LABELS;
   protected readonly message = errorMessage;
   protected readonly busy = signal(false);
+  // [EXPLICATION] Modifiable seulement si le quiz est encore un brouillon (DRAFT).
   protected readonly editable = computed(() => this.quiz.hasValue() && this.quiz.value().status === 'DRAFT');
   protected readonly aiCount = computed(() => (this.quiz.hasValue() ? this.quiz.value().questions.filter((q) => q.aiGenerated).length : 0));
 
+  // [EXPLICATION] Enregistre une question modifiée (mutation GraphQL updateQuestion).
   protected update(question: Question, input: QuestionInput): void {
     this.call(this.api.updateQuestion(question.id, input), (saved) => {
       this.setQuestions((list) => list.map((q) => (q.id === saved.id ? saved : q)));
@@ -116,6 +129,7 @@ export class ReviewPage {
     if (title.trim()) this.call(this.api.renameQuiz(this.id(), title), (t) => this.quiz.update((q) => q && { ...q, title: t }));
   }
 
+  // [EXPLICATION] Publie le quiz après confirmation (POST /api/quizzes/{id}/publish).
   protected publish(quiz: TeacherQuiz): void {
     if (!confirm('Publier ce quiz ? Il deviendra visible par tous les étudiants et ne sera plus modifiable.')) return;
     this.call(this.api.publishQuiz(quiz.id), () => {
@@ -130,6 +144,7 @@ export class ReviewPage {
   }
 
   /** Barre de chargement + message d'erreur pour tous les appels. */
+  // [EXPLICATION] Outil commun : barre de chargement, appel au backend, message d'erreur si besoin.
   private call<T>(request: Observable<T>, onSuccess: (value: T) => void): void {
     this.busy.set(true);
     request.subscribe({

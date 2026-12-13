@@ -27,6 +27,9 @@ import java.util.Random;
  * Chaque étudiant a un « niveau » aléatoire ; certaines questions sont plus difficiles que d'autres.
  * Lancé en arrière-plan : on attend que quiz-service réponde en gRPC (jusqu'à ~3 min).
  */
+// [EXPLICATION] Tentatives de DÉMO : les 40 étudiants de démo passent les quiz publiés, pour que le tableau
+// de bord
+// ait des chiffres dès le premier lancement. Il attend que quiz-service soit prêt (gRPC).
 @Component
 @EnableAsync
 public class AttemptSeeder {

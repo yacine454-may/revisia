@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
 
+// [EXPLICATION] LOGIQUE MÉTIER des cours : dépôt, liste, modification, suppression.
 @Service
 public class CourseService {
 
@@ -48,6 +49,9 @@ public class CourseService {
      * l'enseignant supprime d'abord ses brouillons ; un cours qui a des quiz publiés est conservé.
      */
     @Transactional
+    // [EXPLICATION] Suppression : on demande d'abord à quiz-service s'il y a des quiz sur ce cours
+    // (QuizClient).
+    // S'il y en a, refus (409), pour ne pas casser des quiz que les étudiants ont passés.
     public void delete(CurrentUser teacher, long id) {
         Course course = findOwned(teacher, id);
         long quizzes = quizClient.countQuizzes(id);
@@ -66,6 +70,7 @@ public class CourseService {
     }
 
     @Transactional(readOnly = true)
+    // [EXPLICATION] Les cours de l'enseignant connecté (son id vient du JWT).
     public List<CourseDto> mine(CurrentUser teacher) {
         return courses.findByTeacherIdOrderByCreatedAtDesc(teacher.id()).stream().map(CourseDto::from).toList();
     }
@@ -77,6 +82,8 @@ public class CourseService {
 
     /** Dépôt d'un cours : PDF obligatoire (texte extrait tout de suite), couverture optionnelle. */
     @Transactional
+    // [EXPLICATION] DÉPÔT D'UN COURS : vérifie le rôle et le type PDF, extrait le texte,
+    // enregistre le fichier sur le disque puis la ligne dans la base.
     public CourseDto create(CurrentUser teacher, String title, String description,
                             MultipartFile pdf, MultipartFile cover) {
         teacher.requireTeacher();
@@ -110,6 +117,7 @@ public class CourseService {
 
     /** Un enseignant ne peut agir que sur SES cours. */
     @Transactional(readOnly = true)
+    // [EXPLICATION] Sécurité : un enseignant ne peut modifier que SES cours (sinon 403).
     public Course findOwned(CurrentUser teacher, long id) {
         teacher.requireTeacher();
         Course course = find(id);

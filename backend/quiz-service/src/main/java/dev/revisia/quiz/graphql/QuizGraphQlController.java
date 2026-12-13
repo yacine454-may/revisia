@@ -20,6 +20,10 @@ import java.util.List;
  * et enchaîne de petites modifications ; le frontend demande exactement les champs qu'il affiche,
  * en une seule requête, et chaque mutation renvoie l'objet modifié.
  */
+// [EXPLICATION] CONTRÔLEUR GRAPHQL (/graphql) utilisé par la page de RELECTURE.
+// Le schéma (les types et opérations possibles) est dans resources/graphql/quiz.graphqls.
+// @QueryMapping = lecture (query), @MutationMapping = modification (mutation). Le nom de la méthode = le nom
+// dans le schéma.
 @Controller
 public class QuizGraphQlController {
 
@@ -29,6 +33,8 @@ public class QuizGraphQlController {
         this.quizService = quizService;
     }
 
+    // [EXPLICATION] query quiz(id) : le brouillon complet avec ses questions et les bonnes réponses.
+    // @ContextValue CurrentUser : l'utilisateur du JWT (mis dans le contexte par GraphQlSecurityConfig).
     @QueryMapping
     public TeacherQuiz quiz(@ContextValue CurrentUser currentUser, @Argument long id) {
         return quizService.teacherQuiz(currentUser, id);
@@ -39,6 +45,7 @@ public class QuizGraphQlController {
         return quizService.mine(currentUser);
     }
 
+    // [EXPLICATION] mutation updateQuestion(id, input) : modifier une question.
     @MutationMapping
     public TeacherQuestion updateQuestion(@ContextValue CurrentUser currentUser, @Argument long id,
                                           @Argument QuestionInput input) {

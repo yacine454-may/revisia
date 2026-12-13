@@ -12,6 +12,10 @@ import { AuthService } from '../core/auth';
  * [FRONTEND - page] Mon profil (étudiant ou enseignant) : photo, nom, e-mail, mot de passe.
  * Chaque modification est enregistrée dans la base de user-service.
  */
+// [EXPLICATION] PAGE /profile : le profil de l'utilisateur connecté : photo, nom, e-mail, mot de passe,
+// suppression du compte. Tout est enregistré par user-service.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-profile-page',
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
@@ -19,6 +23,7 @@ import { AuthService } from '../core/auth';
     <header class="page-header"><div><h1>Mon profil</h1><p>Vos informations personnelles.</p></div></header>
 
     @if (auth.user(); as user) {
+      <!-- [EXPLICATION] En-tête : la photo (cliquer dessus pour en choisir une autre), le nom, l'e-mail et le rôle. -->
       <section class="card identity">
         <label class="avatar" title="Changer la photo">
           @if (user.avatarUrl) { <img [src]="user.avatarUrl" alt="Photo de profil" /> } @else { <mat-icon>person</mat-icon> }
@@ -34,6 +39,7 @@ import { AuthService } from '../core/auth';
       </section>
 
       <div class="two-columns">
+        <!-- [EXPLICATION] Formulaire « Informations » : nom et e-mail, enregistrés par saveProfile(). -->
         <form class="card stack" (ngSubmit)="saveProfile()">
           <h3><mat-icon>badge</mat-icon> Informations</h3>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -47,6 +53,7 @@ import { AuthService } from '../core/auth';
           <button mat-flat-button type="submit" [disabled]="!profileValid() || saving()"><mat-icon>save</mat-icon> Enregistrer</button>
         </form>
 
+        <!-- [EXPLICATION] Formulaire « Mot de passe » : il faut l'ancien et deux fois le nouveau. -->
         <form class="card stack" (ngSubmit)="savePassword()">
           <h3><mat-icon>lock</mat-icon> Mot de passe</h3>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -68,6 +75,7 @@ import { AuthService } from '../core/auth';
         </form>
       </div>
 
+      <!-- [EXPLICATION] Zone de suppression du compte (cachée pour l'administrateur). -->
       @if (!auth.isAdmin()) {
         <section class="card danger-zone">
           <h3><mat-icon>delete_forever</mat-icon> Supprimer mon compte</h3>
@@ -104,6 +112,7 @@ import { AuthService } from '../core/auth';
     .danger-zone h3 mat-icon, .danger { color: var(--bad); }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page : les champs du formulaire (signaux) et les fonctions qui appellent l'API.
 export class ProfilePage {
   protected readonly auth = inject(AuthService);
   private readonly api = inject(Api);
@@ -123,6 +132,8 @@ export class ProfilePage {
   protected readonly passwordValid = computed(() =>
     this.currentPassword() !== '' && this.newPassword().length >= 8 && this.newPassword() === this.confirmPassword());
 
+  // [EXPLICATION] Envoie le nom et l'e-mail au backend ; il renvoie un nouveau jeton, enregistré par
+  // auth.save().
   protected saveProfile(): void {
     this.saving.set(true);
     this.api.updateProfile(this.name().trim(), this.email().trim()).subscribe({
@@ -147,6 +158,7 @@ export class ProfilePage {
     });
   }
 
+  // [EXPLICATION] Photo choisie : elle est envoyée à user-service, puis affichée partout (menu, profil).
   protected changeAvatar(event: Event): void {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;

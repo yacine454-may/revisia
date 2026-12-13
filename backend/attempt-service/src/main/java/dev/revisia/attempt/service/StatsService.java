@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /** Statistiques du tableau de bord enseignant (exposées en GraphQL). */
+// [EXPLICATION] CALCUL DES STATISTIQUES (tableau de bord) et des BULLETINS de l'enseignant.
 @Service
 public class StatsService {
 
@@ -31,6 +32,8 @@ public class StatsService {
     public record GradeBucket(String label, int count) {
     }
 
+    // [EXPLICATION] Les chiffres d'un quiz : nombre de tentatives, moyenne, meilleure et plus basse note,
+    // histogramme, questions ratées.
     public record QuizStats(Long quizId, String title, int attemptCount, double averageGrade20, double bestGrade20,
                             double worstGrade20, List<GradeBucket> distribution, List<QuestionStat> questions,
                             List<QuestionStat> mostMissed) {
@@ -54,6 +57,8 @@ public class StatsService {
 
     /** Bulletins de tous les étudiants ayant passé au moins un des quiz donnés (quiz de l'enseignant uniquement). */
     @Transactional(readOnly = true)
+    // [EXPLICATION] Bulletins : vérifie que les quiz appartiennent à l'enseignant (via gRPC), puis regroupe
+    // les notes par étudiant.
     public List<StudentBulletin> bulletins(CurrentUser teacher, List<Long> quizIds) {
         teacher.requireTeacher();
         for (Long quizId : quizIds) {
@@ -80,6 +85,7 @@ public class StatsService {
     }
 
     @Transactional(readOnly = true)
+    // [EXPLICATION] Statistiques d'UN quiz (seulement pour son enseignant).
     public QuizStats quizStats(CurrentUser teacher, long quizId) {
         teacher.requireTeacher();
         AnswerKey key = answerKeys.answerKey(quizId);
@@ -90,6 +96,8 @@ public class StatsService {
     }
 
     /** Calcul pur (testé dans StatsServiceTest). */
+    // [EXPLICATION] Le calcul lui-même : moyenne, min, max, répartition en 5 tranches de notes, top 5 des
+    // questions ratées.
     static QuizStats compute(AnswerKey key, List<Attempt> list) {
         int n = list.size();
         double avg = n == 0 ? 0 : round1(list.stream().mapToDouble(Attempt::grade20).average().orElse(0));

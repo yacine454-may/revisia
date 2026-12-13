@@ -9,12 +9,15 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 /** Données reçues du frontend. */
+// [EXPLICATION] DTO REÇUS du frontend (les données qu'il envoie).
 public final class QuizInputs {
 
     private QuizInputs() {
     }
 
     /** Demande de génération (REST). 5 à 20 questions, comme l'impose le sujet. */
+    // [EXPLICATION] JSON de POST /api/quizzes : cours, difficulté, nombre de questions (5 à 20, vérifié par
+    // @Min/@Max).
     public record GenerateQuizRequest(
             @NotNull Long courseId,
             Difficulty difficulty,
@@ -26,6 +29,8 @@ public final class QuizInputs {
     }
 
     /** Création / modification d'une question pendant la relecture (GraphQL). Type absent = QCM à une réponse. */
+    // [EXPLICATION] Une question envoyée par la page de relecture (GraphQL) : énoncé, explication, choix,
+    // type.
     public record QuestionInput(String statement, String explanation, List<ChoiceInput> choices, QuestionType type) {
 
         public QuestionInput {

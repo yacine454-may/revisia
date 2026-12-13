@@ -13,6 +13,10 @@ import { mention } from '../../core/models';
  * [FRONTEND - page enseignant] Bulletins : pour chaque étudiant, sa note à chacun des quiz de l'enseignant et sa moyenne.
  * Notes : GraphQL bulletins(quizIds) (attempt-service) ; noms et avatars : GET /api/users?ids=… (user-service).
  */
+// [EXPLICATION] PAGE /teacher/bulletins : les BULLETINS des étudiants : pour chacun, ses notes aux quiz
+// publiés de l'enseignant et sa moyenne. Notes : attempt-service (GraphQL) ; noms : user-service.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-bulletins-page',
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatProgressBarModule, DatePipe, DecimalPipe],
@@ -25,6 +29,7 @@ import { mention } from '../../core/models';
 
     @if (rows().length) {
       <div class="layout">
+        <!-- [EXPLICATION] Colonne de gauche : la liste des étudiants, avec une recherche et leur moyenne. -->
         <aside class="card students no-print">
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
             <mat-icon matPrefix>search</mat-icon>
@@ -42,6 +47,7 @@ import { mention } from '../../core/models';
           </div>
         </aside>
 
+        <!-- [EXPLICATION] Partie droite : le bulletin de l'étudiant sélectionné (notes, moyenne, appréciation), imprimable. -->
         @if (current(); as b) {
           <section class="bulletin">
             <div class="card head">
@@ -106,6 +112,7 @@ import { mention } from '../../core/models';
     @media print { .no-print { display: none !important; } .layout { display: block; } }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page.
 export class BulletinsPage {
   private readonly api = inject(Api);
 
@@ -113,11 +120,16 @@ export class BulletinsPage {
   /** Seuls les quiz publiés peuvent avoir des tentatives. */
   private readonly quizIds = computed(() =>
     (this.quizzes.hasValue() ? this.quizzes.value() : []).filter((q) => q.status === 'PUBLISHED').map((q) => q.id));
+  // [EXPLICATION] Les notes de chaque étudiant aux quiz publiés de l'enseignant (requête GraphQL bulletins).
   protected readonly bulletins = this.api.bulletins(this.quizIds);
   private readonly studentIds = computed(() => (this.bulletins.hasValue() ? this.bulletins.value().map((b) => +b.studentId) : []));
+  // [EXPLICATION] Les noms, e-mails et photos des étudiants, demandés à user-service (GET
+  // /api/users?ids=...).
   protected readonly users = this.api.usersByIds(this.studentIds);
 
   /** Bulletins complétés avec le nom, l'e-mail et l'avatar (compte supprimé : « Étudiant n°… »). */
+  // [EXPLICATION] Combine les notes et les noms ; un compte supprimé s'affiche « Étudiant n°... ». Liste
+  // triée par nom.
   protected readonly rows = computed(() => {
     const users = new Map((this.users.hasValue() ? this.users.value() : []).map((u) => [u.id, u]));
     return (this.bulletins.hasValue() ? this.bulletins.value() : [])

@@ -1,8 +1,10 @@
+# [EXPLICATION] Configuration de COURSE-SERVICE : port 8082, base coursedb, taille maximale des PDF (10 Mo).
 server:
   port: 8082
 
 spring:
   datasource:
+    # [EXPLICATION] Base H2 de course-service : ~/.revisia/db/coursedb (table courses).
     url: jdbc:h2:file:${revisia.data-dir}/db/coursedb
   servlet:
     multipart:

@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
+// [EXPLICATION] ENTITÉ = la table « courses » de la base coursedb. Un objet Course = un cours déposé.
 @Entity
 @Table(name = "courses")
 public class Course {
@@ -19,6 +20,8 @@ public class Course {
 
     /** Id de l'enseignant dans user-service (pas de clé étrangère : autre base). */
     @Column(nullable = false)
+    // [EXPLICATION] Id de l'enseignant. Il est dans une AUTRE base (userdb), donc pas de clé étrangère :
+    // chaque service a sa propre base, ils ne partagent que des ids.
     private Long teacherId;
 
     @Column(nullable = false, length = 160)
@@ -29,10 +32,12 @@ public class Course {
 
     /** Nom du PDF dans le stockage. */
     @Column(nullable = false)
+    // [EXPLICATION] Nom du fichier PDF sur le disque (~/.revisia/storage/pdfs/).
     private String pdfFile;
 
     /** Texte extrait du PDF au dépôt, envoyé à l'IA lors d'une génération de quiz. */
     @Column(nullable = false, columnDefinition = "text")
+    // [EXPLICATION] Le TEXTE du PDF, extrait au dépôt. C'est lui qu'on envoie à l'IA pour générer un quiz.
     private String pdfText;
 
     private int pageCount;

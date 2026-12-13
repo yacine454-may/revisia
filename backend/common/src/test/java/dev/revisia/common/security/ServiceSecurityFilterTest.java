@@ -12,6 +12,9 @@ import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+// [EXPLICATION] TEST UNITAIRE (dossier src/test) : lancé par Maven avec « mvnw test », il ne fait pas partie
+// de l'application.
+// Il vérifie que le filtre de sécurité refuse bien les requêtes sans JWT et les routes internes sans secret.
 class ServiceSecurityFilterTest {
 
     private static final String SECRET = "un-secret-de-test-assez-long-pour-hmac-0123456789";
@@ -39,6 +42,8 @@ class ServiceSecurityFilterTest {
     }
 
     @Test
+    // [EXPLICATION] Un pirate qui appelle le service directement avec de faux en-têtes X-User-Id est refusé
+    // (401).
     void directCallWithoutTokenIsRejectedEvenWithForgedHeaders() throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/quizzes/mine");
         request.addHeader("X-User-Id", "1");          // l'ancienne méthode d'usurpation ne marche plus

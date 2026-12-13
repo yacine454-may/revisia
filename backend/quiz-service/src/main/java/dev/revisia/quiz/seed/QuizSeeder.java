@@ -22,6 +22,8 @@ import java.util.List;
  * « proposé par l'IA » pour montrer la relecture. Le 1er élément de chaque liste de réponses est la bonne
  * réponse ; elle est replacée à la position {@code correct}.
  */
+// [EXPLICATION] Quiz de DÉMO créés au premier démarrage, sur les 6 cours de démo de course-service (ids 1 à
+// 6).
 @Component
 public class QuizSeeder implements ApplicationRunner {
 
@@ -118,6 +120,7 @@ public class QuizSeeder implements ApplicationRunner {
 
     @Override
     @Transactional
+    // [EXPLICATION] Exécuté au démarrage ; ne fait rien si la table contient déjà des quiz.
     public void run(ApplicationArguments args) {
         if (quizzes.count() > 0) return;
         Instant now = Instant.now();

@@ -9,6 +9,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * - CORS pour le frontend Angular (http://localhost:4200) ;
  * - vérification du JWT et transmission de l'identité (filtre ajouté en Phase 2).
  */
+// [EXPLICATION] GATEWAY-SERVICE (port 8080) : la PORTE D'ENTRÉE unique du backend.
+// Le frontend n'appelle que la gateway ; elle vérifie le JWT puis transmet la requête au bon service.
+// Les routes (/api/quizzes → quiz-service...) sont dans config-repo/gateway-service.yml.
 @SpringBootApplication
 public class ApiGatewayApplication {
 

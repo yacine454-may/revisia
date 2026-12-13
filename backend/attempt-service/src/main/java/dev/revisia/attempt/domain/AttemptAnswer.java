@@ -19,6 +19,8 @@ import java.util.stream.Collectors;
  * choiceIds : toutes les réponses cochées ("12,15"), utile pour les questions à plusieurs bonnes réponses ;
  * choiceId : la première, gardée pour les questions à une réponse et les tentatives enregistrées avant.
  */
+// [EXPLICATION] ENTITÉ = la table « attempt_answers » : la réponse de l'étudiant à UNE question, et si elle
+// est juste.
 @Entity
 @Table(name = "attempt_answers")
 public class AttemptAnswer {
@@ -37,6 +39,7 @@ public class AttemptAnswer {
     private Long choiceId;
 
     @Column(length = 500)
+    // [EXPLICATION] Les réponses cochées, en texte : "12,15" (plusieurs possibles pour MULTIPLE_CHOICE).
     private String choiceIds;
 
     private boolean correct;

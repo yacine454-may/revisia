@@ -1,17 +1,23 @@
+# [EXPLICATION] Configuration de ATTEMPT-SERVICE : port 8085, base attemptdb, GraphQL des statistiques et
+# client gRPC.
 server:
   port: 8085
 
 spring:
   datasource:
+    # [EXPLICATION] Base H2 de attempt-service : ~/.revisia/db/attemptdb (tables attempts, attempt_answers).
     url: jdbc:h2:file:${revisia.data-dir}/db/attemptdb
   graphql:
     # Sous /api/stats/** pour être routé par la gateway vers ce service (quiz-service a déjà /graphql).
+    # [EXPLICATION] Adresse GraphQL des statistiques (différente de /graphql, déjà prise par quiz-service).
     path: /api/stats/graphql
     graphiql:
       enabled: true
       path: /graphiql
   grpc:
     client:
+      # [EXPLICATION] CLIENT gRPC : le canal « quiz » pointe vers le serveur gRPC de quiz-service
+      # (localhost:9093).
       channels:
         # Canal vers le serveur gRPC de quiz-service (corrigés des quiz).
         quiz:

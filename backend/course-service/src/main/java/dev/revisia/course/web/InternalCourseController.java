@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.RestController;
  * Appels ENTRE services uniquement (quiz-service → course-service, via Eureka).
  * La gateway ne route pas /internal/** : ces URL ne sont pas accessibles depuis le navigateur.
  */
+// [EXPLICATION] ROUTE INTERNE (service → service) : quiz-service appelle GET /internal/courses/{id}/text
+// pour récupérer le texte du cours avant de l'envoyer à l'IA. La gateway ne route pas /internal : le
+// navigateur ne peut pas l'appeler.
 @RestController
 public class InternalCourseController {
 

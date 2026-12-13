@@ -17,6 +17,10 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
  * [FRONTEND - page enseignant] Lancer une génération (réponse immédiate 202, l'IA travaille en arrière-plan)
  * et suivre ses quiz : la liste se met à jour toute seule grâce aux notifications SSE.
  */
+// [EXPLICATION] PAGE /teacher/quizzes : « Mes quiz » de l'enseignant. Il choisit un cours, une difficulté et
+// un nombre de questions, puis l'IA génère un brouillon. La liste montre l'état de chaque quiz.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-quizzes-page',
   imports: [MatFormFieldModule, MatSelectModule, MatSliderModule, MatButtonModule, MatIconModule, MatTooltipModule,
@@ -26,6 +30,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
       <div><h1>Mes quiz</h1><p>L'IA propose, vous décidez : aucun quiz n'est visible des étudiants avant votre publication.</p></div>
     </header>
 
+    <!-- [EXPLICATION] Bloc « Générer un quiz avec l'IA » : cours, difficulté, nombre de questions (curseur de 5 à 20) et bouton Générer. -->
     <section class="card generate">
       <h2><span class="icon"><mat-icon>auto_awesome</mat-icon></span> Générer un quiz avec l'IA</h2>
       <div class="row">
@@ -51,6 +56,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
       </div>
     </section>
 
+    <!-- [EXPLICATION] La liste des quiz de l'enseignant, avec leur état : génération en cours, brouillon, publié ou échec. -->
     <div class="stack">
       @for (q of list(); track q.id) {
         <article class="card quiz">
@@ -65,6 +71,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
           </div>
           <app-status-badge [status]="q.status" />
           <div class="row">
+            <!-- [EXPLICATION] Les boutons dépendent de l'état : Relire (brouillon), Voir et Statistiques (publié), Relancer (échec). -->
             @switch (q.status) {
               @case ('DRAFT') { <a mat-flat-button [routerLink]="[q.id, 'review']"><mat-icon>rate_review</mat-icon> Relire</a> }
               @case ('PUBLISHED') {
@@ -96,6 +103,7 @@ import { StatusBadgeComponent } from '../../shared/components/status-badge.compo
     h3 { font: var(--mat-sys-title-medium); font-weight: 600; }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page.
 export class QuizzesPage {
   /** ?courseId=... quand on arrive depuis « Mes cours ». */
   readonly courseId = input<string>();
@@ -111,11 +119,15 @@ export class QuizzesPage {
   protected readonly labels = DIFFICULTY_LABELS;
   protected readonly difficulties: Difficulty[] = ['EASY', 'MEDIUM', 'HARD'];
   /** Cours de l'URL, sinon le premier ; reste modifiable par la liste déroulante. */
+  // [EXPLICATION] Le cours choisi : celui de l'adresse (?courseId=) s'il y en a un, sinon le premier de la
+  // liste.
   protected readonly selectedCourse = linkedSignal(() => Number(this.courseId()) || this.courseList()[0]?.id || null);
   protected readonly difficulty = signal<Difficulty>('MEDIUM');
   protected readonly questionCount = signal(10);
   protected readonly sending = signal(false);
 
+  // [EXPLICATION] Quand une notification SSE arrive (« Brouillon prêt »), la ligne du quiz est mise à jour
+  // sans recharger la page.
   constructor() {
     // Notification SSE reçue => on remplace la ligne du quiz concerné, sans recharger la page.
     const notifications = inject(TeacherNotifications);
@@ -129,6 +141,8 @@ export class QuizzesPage {
     return this.courseList().find((c) => c.id === id)?.title ?? '';
   }
 
+  // [EXPLICATION] Bouton Générer : POST /api/quizzes. Le backend répond tout de suite (202) et l'IA travaille
+  // en arrière-plan.
   protected generate(): void {
     this.sending.set(true);
     this.api.generateQuiz(this.selectedCourse()!, this.questionCount(), this.difficulty()).subscribe({
@@ -144,6 +158,7 @@ export class QuizzesPage {
     });
   }
 
+  // [EXPLICATION] Bouton Relancer : refait la génération d'un quiz en échec.
   protected retry(quiz: QuizSummary): void {
     this.api.retryQuiz(quiz.id).subscribe({
       next: (updated) => this.replace(updated),

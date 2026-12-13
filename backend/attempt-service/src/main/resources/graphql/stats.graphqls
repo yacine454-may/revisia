@@ -1,6 +1,9 @@
 # Schéma GraphQL de attempt-service : statistiques du tableau de bord enseignant.
 # Testable : http://localhost:8085/graphiql?path=/api/stats/graphql (en-têtes X-User-Id: 1, X-User-Role: TEACHER).
 
+# [EXPLICATION] SCHÉMA GraphQL des STATISTIQUES (attempt-service, adresse /api/stats/graphql).
+# Chaque champ de Query correspond à une méthode @QueryMapping de StatsGraphQlController.
+# Pour ajouter une statistique : un champ ici + le même champ dans le record QuizStats (StatsService.java).
 type Query {
     "Statistiques détaillées d'un quiz (enseignant propriétaire)."
     quizStats(quizId: ID!): QuizStats!
@@ -10,6 +13,7 @@ type Query {
     bulletins(quizIds: [ID!]!): [StudentBulletin!]!
 }
 
+# [EXPLICATION] Les chiffres d'un quiz affichés sur la page Tableau de bord.
 type QuizStats {
     quizId: ID!
     title: String!
@@ -39,6 +43,7 @@ type QuestionStat {
     missRate: Float!
 }
 
+# [EXPLICATION] Le bulletin d'un étudiant (page Bulletins).
 type StudentBulletin {
     studentId: ID!
     "Moyenne sur 20 de ses notes."

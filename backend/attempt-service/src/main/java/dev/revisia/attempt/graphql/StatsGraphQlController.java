@@ -16,6 +16,9 @@ import java.util.List;
  * le frontend choisit les champs voulus au lieu de multiplier les routes REST.
  * Ajouter une statistique = ajouter un champ dans le schéma + dans QuizStats.
  */
+// [EXPLICATION] CONTRÔLEUR GRAPHQL des STATISTIQUES (/api/stats/graphql). Schéma :
+// resources/graphql/stats.graphqls.
+// Utilisé par les pages enseignant Tableau de bord et Bulletins.
 @Controller
 public class StatsGraphQlController {
 
@@ -25,6 +28,8 @@ public class StatsGraphQlController {
         this.statsService = statsService;
     }
 
+    // [EXPLICATION] query quizStats(quizId) : moyenne, meilleure et plus basse note, histogramme, questions
+    // les plus ratées.
     @QueryMapping
     public QuizStats quizStats(@ContextValue CurrentUser currentUser, @Argument long quizId) {
         return statsService.quizStats(currentUser, quizId);
@@ -36,6 +41,7 @@ public class StatsGraphQlController {
     }
 
     /** Bulletins : pour chaque étudiant, ses notes aux quiz donnés et sa moyenne. */
+    // [EXPLICATION] query bulletins(quizIds) : pour chaque étudiant, ses notes et sa moyenne.
     @QueryMapping
     public List<StatsService.StudentBulletin> bulletins(@ContextValue CurrentUser currentUser, @Argument List<Long> quizIds) {
         return statsService.bulletins(currentUser, quizIds);

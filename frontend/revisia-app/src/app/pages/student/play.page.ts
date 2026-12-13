@@ -8,6 +8,10 @@ import { Api, errorMessage } from '../../core/api';
 import { DIFFICULTY_LABELS, StudentQuiz } from '../../core/models';
 
 /** [FRONTEND - page étudiant] Passage d'un quiz puis envoi de la tentative (correction immédiate). */
+// [EXPLICATION] PAGE /student/quizzes/:id/play : l'étudiant PASSE le quiz. Il voit les questions SANS les
+// bonnes réponses, coche ses réponses puis valide.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-play-page',
   imports: [MatButtonModule, MatIconModule, MatProgressBarModule],
@@ -22,11 +26,13 @@ import { DIFFICULTY_LABELS, StudentQuiz } from '../../core/models';
         </div>
       </header>
 
+      <!-- [EXPLICATION] Barre de progression : nombre de questions répondues sur le total. -->
       <div class="progress card">
         <strong>{{ answeredCount() }} / {{ q.questions.length }}</strong>
         <mat-progress-bar mode="determinate" [value]="(100 * answeredCount()) / q.questions.length" />
       </div>
 
+      <!-- [EXPLICATION] Une carte par question. Pour changer l'ordre des questions (les mélanger), c'est la liste utilisée ici qu'il faut changer. -->
       @for (question of q.questions; track question.id; let i = $index) {
         <section class="card question">
           <span class="muted small">Question {{ i + 1 }}</span>
@@ -34,6 +40,7 @@ import { DIFFICULTY_LABELS, StudentQuiz } from '../../core/models';
           @if (question.type === 'MULTIPLE_CHOICE') { <p class="chip info multi"><mat-icon>checklist</mat-icon> Plusieurs réponses possibles</p> }
           @if (question.imageUrl) { <img [src]="question.imageUrl" alt="Illustration de la question" /> }
           <div class="choices">
+            <!-- [EXPLICATION] Un bouton par réponse possible (A, B, C, D). Clic -> choose(). -->
             @for (choice of question.choices; track choice.id; let j = $index) {
               <button type="button" class="choice" [class.selected]="isChosen(question.id, choice.id)"
                       (click)="choose(question, choice.id)">
@@ -44,6 +51,7 @@ import { DIFFICULTY_LABELS, StudentQuiz } from '../../core/models';
         </section>
       }
 
+      <!-- [EXPLICATION] Bas de page : bouton « Valider ma tentative » -> submit(). -->
       <footer class="row">
         @if (answeredCount() < q.questions.length) {
           <span class="muted"><mat-icon inline>info</mat-icon> Les questions sans réponse comptent comme fausses.</span>
@@ -76,20 +84,25 @@ import { DIFFICULTY_LABELS, StudentQuiz } from '../../core/models';
     .multi { margin: -6px 0 12px; }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page.
 export class PlayPage {
   /** :id de l'URL (withComponentInputBinding). */
+  // [EXPLICATION] L'id du quiz, pris dans l'adresse (/student/quizzes/:id/play).
   readonly id = input.required<string>();
 
   private readonly api = inject(Api);
   private readonly router = inject(Router);
   private readonly snackBar = inject(MatSnackBar);
 
+  // [EXPLICATION] Le quiz à passer, lu dans quiz-service (GET /api/quizzes/{id}/play). Il ne contient pas les
+  // bonnes réponses.
   protected readonly quiz = this.api.quizToPlay(this.id);
   protected readonly labels = DIFFICULTY_LABELS;
   protected readonly letters = 'ABCDEF';
   protected readonly message = errorMessage;
 
   /** Réponses choisies : id de question → ids des réponses cochées. */
+  // [EXPLICATION] Les réponses cochées : pour chaque id de question, la liste des ids de réponses choisies.
   protected readonly answers = signal<Record<number, number[]>>({});
   protected readonly answeredCount = computed(() => Object.values(this.answers()).filter((ids) => ids.length).length);
   protected readonly submitting = signal(false);
@@ -99,6 +112,8 @@ export class PlayPage {
   }
 
   /** Plusieurs bonnes réponses : on coche / décoche ; sinon la réponse choisie remplace la précédente. */
+  // [EXPLICATION] Clic sur une réponse : une seule réponse possible, ou plusieurs pour les questions à choix
+  // multiples.
   protected choose(question: StudentQuiz['questions'][number], choiceId: number): void {
     const current = this.answers()[question.id] ?? [];
     const next = question.type !== 'MULTIPLE_CHOICE' ? [choiceId]
@@ -106,6 +121,8 @@ export class PlayPage {
     this.answers.update((a) => ({ ...a, [question.id]: next }));
   }
 
+  // [EXPLICATION] Envoie les réponses à attempt-service (POST /api/attempts). C'est le BACKEND qui corrige,
+  // puis on va à la page de résultat.
   protected submit(quiz: StudentQuiz): void {
     this.submitting.set(true);
     const answers = quiz.questions.map((q) => ({ questionId: q.id, choiceIds: this.answers()[q.id] ?? [] }));

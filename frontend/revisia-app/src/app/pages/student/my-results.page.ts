@@ -7,6 +7,10 @@ import { RouterLink } from '@angular/router';
 import { Api } from '../../core/api';
 
 /** [FRONTEND - page étudiant] Historique de mes tentatives et moyenne générale. */
+// [EXPLICATION] PAGE /student/results : « Mes résultats » : l'historique de toutes les tentatives de
+// l'étudiant, sa moyenne et sa meilleure note.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-my-results-page',
   imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink, DatePipe, DecimalPipe],
@@ -15,12 +19,14 @@ import { Api } from '../../core/api';
     @if (attempts.isLoading()) { <mat-progress-bar mode="indeterminate" /> }
 
     @if (list().length) {
+      <!-- [EXPLICATION] Les 3 chiffres du haut : nombre de quiz passés, moyenne sur 20, meilleure note. -->
       <div class="kpis">
         <div class="card kpi"><mat-icon>task_alt</mat-icon><strong>{{ list().length }}</strong><span>quiz passés</span></div>
         <div class="card kpi"><mat-icon>functions</mat-icon><strong>{{ average() | number: '1.1-1' }}</strong><span>moyenne /20</span></div>
         <div class="card kpi"><mat-icon>emoji_events</mat-icon><strong>{{ best() }}</strong><span>meilleure note</span></div>
       </div>
       <div class="card" style="padding: 8px">
+        <!-- [EXPLICATION] Le tableau : une ligne par tentative (quiz, date, note, lien vers le détail). -->
         <table class="table">
           <tr><th>Quiz</th><th>Date</th><th>Note</th><th></th></tr>
           @for (a of list(); track a.id) {
@@ -42,6 +48,8 @@ import { Api } from '../../core/api';
     }
   `,
 })
+// [EXPLICATION] LOGIQUE : les tentatives viennent d'attempt-service (GET /api/attempts/mine) ; moyenne et
+// meilleure note sont calculées ici.
 export class MyResultsPage {
   protected readonly attempts = inject(Api).myAttempts();
   protected readonly list = computed(() => (this.attempts.hasValue() ? this.attempts.value() : []));

@@ -21,6 +21,10 @@ import org.springframework.stereotype.Service;
  * Serveur gRPC (port 9093, contrat : grpc-api/src/main/proto/quiz_answer_key.proto).
  * Appelé par attempt-service pour corriger une tentative. Port non exposé par la gateway.
  */
+// [EXPLICATION] SERVEUR gRPC (port 9093). attempt-service l'appelle pour avoir les BONNES RÉPONSES d'un quiz
+// et corriger.
+// Le contrat (messages et méthodes) est dans grpc-api/src/main/proto/quiz_answer_key.proto ;
+// la classe mère QuizAnswerKeyServiceImplBase est GÉNÉRÉE à partir de ce fichier.
 @Service
 public class QuizAnswerKeyGrpcService extends QuizAnswerKeyServiceGrpc.QuizAnswerKeyServiceImplBase {
 
@@ -31,6 +35,8 @@ public class QuizAnswerKeyGrpcService extends QuizAnswerKeyServiceGrpc.QuizAnswe
     }
 
     @Override
+    // [EXPLICATION] Méthode gRPC GetAnswerKey : reçoit un id de quiz, renvoie toutes ses questions avec les
+    // bonnes réponses.
     public void getAnswerKey(AnswerKeyRequest request, StreamObserver<AnswerKey> response) {
         Quiz quiz;
         try {
@@ -59,11 +65,13 @@ public class QuizAnswerKeyGrpcService extends QuizAnswerKeyServiceGrpc.QuizAnswe
             }
             key.addQuestions(qk);
         }
+        // [EXPLICATION] onNext envoie la réponse, onCompleted termine l'appel.
         response.onNext(key.build());
         response.onCompleted();
     }
 
     @Override
+    // [EXPLICATION] Méthode gRPC ListPublishedQuizzes : les ids des quiz publiés (pour les statistiques).
     public void listPublishedQuizzes(ListPublishedRequest request, StreamObserver<PublishedQuizList> response) {
         response.onNext(PublishedQuizList.newBuilder().addAllQuizIds(quizService.publishedIds()).build());
         response.onCompleted();

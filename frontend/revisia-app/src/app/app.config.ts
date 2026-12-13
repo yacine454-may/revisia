@@ -9,11 +9,17 @@ import { authInterceptor } from './core/auth';
 
 registerLocaleData(localeFr); // dates et nombres au format français (12,5)
 
+// [EXPLICATION] Réglages globaux de l'application, lus au démarrage par main.ts. On les écrit une fois,
+// toutes les pages en profitent.
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // [EXPLICATION] Active la navigation entre pages avec la table des routes (app.routes.ts).
     provideRouter(routes, withComponentInputBinding()), // paramètres d'URL (:id, ?quizId=) => input() des pages
+    // [EXPLICATION] Active les appels HTTP vers le backend. L'intercepteur (core/auth.ts) ajoute le jeton JWT
+    // à chaque requête.
     provideHttpClient(withInterceptors([authInterceptor])), // ajoute le JWT à chaque requête
+    // [EXPLICATION] Format français pour les dates et les nombres (pipes date et number dans les templates).
     { provide: LOCALE_ID, useValue: 'fr-FR' },
     // <mat-icon> utilise la police « Material Symbols Rounded » (chargée dans index.html).
     provideAppInitializer(() => { inject(MatIconRegistry).setDefaultFontSetClass('material-symbols-rounded'); }),

@@ -3,6 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { QuizStatus, STATUS_LABELS } from '../../core/models';
 
+// [EXPLICATION] Couleur et icône de la pastille pour chaque état du quiz.
 const STYLE: Record<QuizStatus, { color: string; icon: string }> = {
   GENERATING: { color: 'info', icon: '' },
   DRAFT: { color: 'warn', icon: 'edit_note' },
@@ -11,6 +12,8 @@ const STYLE: Record<QuizStatus, { color: string; icon: string }> = {
 };
 
 /** [FRONTEND - composant web n°5] Pastille de statut d'un quiz (animée pendant la génération IA). */
+// [EXPLICATION] COMPOSANT réutilisable : la pastille d'état d'un quiz (Génération en cours, Brouillon,
+// Publié, Échec).
 @Component({
   selector: 'app-status-badge',
   imports: [MatIconModule, MatProgressSpinnerModule],

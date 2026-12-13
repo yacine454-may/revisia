@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Fabrique un PDF texte simple (titre + paragraphes, retour à la ligne automatique) pour les cours de démo. */
+// [EXPLICATION] Fabrique un vrai fichier PDF (avec PDFBox) à partir d'un titre et de paragraphes. Sert
+// seulement aux cours de démo.
 final class SimplePdfWriter {
 
     private static final float MARGIN = 60;

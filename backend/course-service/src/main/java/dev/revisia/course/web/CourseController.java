@@ -28,6 +28,8 @@ import java.time.Duration;
 import java.util.List;
 
 /** REST : le dépôt de fichiers (multipart) est le cas d'usage typique de REST. */
+// [EXPLICATION] CONTRÔLEUR REST des cours : /api/courses/... (JWT obligatoire, sauf les images de
+// couverture).
 @RestController
 public class CourseController {
 
@@ -39,11 +41,13 @@ public class CourseController {
         this.storage = storage;
     }
 
+    // [EXPLICATION] GET /api/courses : tous les cours.
     @GetMapping("/api/courses")
     public List<CourseDto> all(CurrentUser user) {
         return courseService.all();
     }
 
+    // [EXPLICATION] GET /api/courses/mine : les cours de l'enseignant connecté (page « Mes cours »).
     @GetMapping("/api/courses/mine")
     public List<CourseDto> mine(CurrentUser user) {
         return courseService.mine(user.requireTeacher());
@@ -54,6 +58,8 @@ public class CourseController {
         return courseService.get(id);
     }
 
+    // [EXPLICATION] POST /api/courses : dépôt d'un cours. Envoi « multipart » = formulaire avec fichiers (le
+    // PDF et la couverture).
     @PostMapping(value = "/api/courses", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public CourseDto create(CurrentUser user,
@@ -86,6 +92,7 @@ public class CourseController {
     }
 
     /** Le PDF original, affiché dans le navigateur (aperçu du cours). */
+    // [EXPLICATION] GET /api/courses/{id}/pdf : renvoie le PDF pour l'afficher dans le navigateur.
     @GetMapping("/api/courses/{id}/pdf")
     public ResponseEntity<Resource> pdf(CurrentUser user, @PathVariable long id) {
         Course course = courseService.find(id);
@@ -97,6 +104,7 @@ public class CourseController {
     }
 
     /** Multimédia : images de couverture (public, pour les balises img). */
+    // [EXPLICATION] GET /api/media/covers/xxx.png : image de couverture (publique, pour les balises <img>).
     @GetMapping("/api/media/covers/{file}")
     public ResponseEntity<Resource> cover(@PathVariable String file) {
         return ResponseEntity.ok()

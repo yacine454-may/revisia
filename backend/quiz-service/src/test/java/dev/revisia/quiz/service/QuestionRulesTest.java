@@ -14,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+// [EXPLICATION] TEST UNITAIRE des règles d'une question (questions valides acceptées, invalides refusées).
 class QuestionRulesTest {
 
     private static QuestionInput q(String statement, ChoiceInput... choices) {

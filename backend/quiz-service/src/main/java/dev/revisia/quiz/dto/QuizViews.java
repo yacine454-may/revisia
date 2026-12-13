@@ -16,6 +16,9 @@ import java.util.List;
  * - vues ÉTUDIANT (sans le champ correct ni l'explication) : passage du quiz.
  * Les entités JPA ne sortent jamais du service (pas de fuite de données ni de chargement paresseux hors transaction).
  */
+// [EXPLICATION] DTO RENVOYÉS au frontend. Deux familles :
+// - vues ENSEIGNANT : avec les bonnes réponses (pour la relecture) ;
+// - vues ÉTUDIANT : SANS les bonnes réponses (sinon l'étudiant pourrait tricher en regardant le JSON).
 public final class QuizViews {
 
     private QuizViews() {
@@ -26,6 +29,7 @@ public final class QuizViews {
     }
 
     /** Ligne de liste (enseignant ou étudiant). */
+    // [EXPLICATION] Une ligne de liste de quiz (pages Mes quiz et Catalogue).
     public record QuizSummary(Long id, Long courseId, Long teacherId, String title, Difficulty difficulty,
                               QuizStatus status, int questionCount, int requestedCount, String failureReason,
                               Instant createdAt, Instant publishedAt) {
@@ -38,6 +42,7 @@ public final class QuizViews {
 
     // ---------- Enseignant ----------
 
+    // [EXPLICATION] Choix vu par l'ENSEIGNANT : il contient « correct ».
     public record TeacherChoice(Long id, String text, boolean correct) {
         static TeacherChoice from(Choice c) {
             return new TeacherChoice(c.getId(), c.getText(), c.isCorrect());
@@ -64,6 +69,7 @@ public final class QuizViews {
 
     // ---------- Étudiant ----------
 
+    // [EXPLICATION] Choix vu par l'ÉTUDIANT : seulement l'id et le texte, PAS « correct ».
     public record StudentChoice(Long id, String text) {
     }
 

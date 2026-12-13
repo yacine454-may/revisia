@@ -8,11 +8,16 @@ import { DIFFICULTY_LABELS, Difficulty } from '../../core/models';
  * <revisia-quiz-card> grâce à Angular Elements (voir main.ts) : c'est sous cette forme que le catalogue l'utilise.
  * Entrées simples (texte, nombre, booléen) => propriétés DOM ; sortie "action" => événement DOM.
  */
+// [EXPLICATION] COMPOSANT réutilisable : la CARTE d'un quiz (image, difficulté, titre, nombre de questions,
+// bouton).
+// Utilisée dans le catalogue étudiant sous forme de balise <revisia-quiz-card> (voir main.ts). Pour changer
+// ce qu'il y a DANS chaque carte, c'est ici.
 @Component({
   selector: 'app-quiz-card',
   imports: [MatButtonModule, MatIconModule],
   template: `
     <article class="card lift">
+      <!-- [EXPLICATION] Haut de la carte : image du cours, pastille de difficulté et pastille « Terminé » si le quiz est déjà passé. -->
       <div class="cover" [style.background-image]="coverUrl() ? 'url(' + coverUrl() + ')' : null">
         @if (!coverUrl()) { <mat-icon>quiz</mat-icon> }
         <span class="chip" [class]="'chip ' + difficulty()">{{ labels[difficulty()] }}</span>
@@ -23,6 +28,7 @@ import { DIFFICULTY_LABELS, Difficulty } from '../../core/models';
         <h3>{{ quizTitle() }}</h3>
         <p class="muted small">{{ questionCount() }} questions</p>
       </div>
+      <!-- [EXPLICATION] Le bouton change : « Voir mon résultat » si le quiz est déjà passé, sinon « Commencer ». -->
       @if (done()) {
         <button mat-stroked-button (click)="action.emit(quizId())"><mat-icon>visibility</mat-icon> Voir mon résultat</button>
       } @else {
@@ -44,6 +50,9 @@ import { DIFFICULTY_LABELS, Difficulty } from '../../core/models';
     button { margin: 0 18px 18px; }
   `,
 })
+// [EXPLICATION] Les ENTRÉES de la carte (input) : la page qui l'utilise les remplit avec [quizTitle]="...",
+// etc.
+// La SORTIE action (output) prévient la page quand on clique sur le bouton.
 export class QuizCardComponent {
   protected readonly labels = DIFFICULTY_LABELS;
 

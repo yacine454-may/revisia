@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+// [EXPLICATION] LOGIQUE MÉTIER des tentatives.
 @Service
 public class AttemptService {
 
@@ -34,11 +35,16 @@ public class AttemptService {
 
     /** Correction immédiate : note + détail des réponses. */
     @Transactional
+    // [EXPLICATION] ENVOI D'UNE TENTATIVE (bouton Valider) :
+    // 1) vérifie que c'est un étudiant et qu'il n'a pas déjà passé ce quiz ;
+    // 2) demande le corrigé à quiz-service par gRPC ;
+    // 3) corrige avec Grader ; 4) enregistre ; 5) renvoie la note et le détail.
     public AttemptResult submit(CurrentUser student, SubmitAttemptRequest request) {
         student.requireStudent();
         if (attempts.existsByQuizIdAndStudentId(request.quizId(), student.id())) {
             throw ApiException.conflict("Vous avez déjà passé ce quiz (une seule tentative autorisée).");
         }
+        // [EXPLICATION] Appel gRPC → quiz-service : les bonnes réponses ne passent JAMAIS par le navigateur.
         AnswerKey key = answerKeys.answerKey(request.quizId()); // gRPC → quiz-service
         if (!key.getPublished()) throw ApiException.notFound("Quiz introuvable."); // brouillon : invisible
 
@@ -46,6 +52,7 @@ public class AttemptService {
         Grader.grade(key, request.answers()).forEach(attempt::addAnswer);
         try {
             attempts.saveAndFlush(attempt);
+        // [EXPLICATION] Deux envois en même temps : la contrainte UNIQUE de la base refuse le 2e.
         } catch (DataIntegrityViolationException e) { // double envoi simultané : la contrainte UNIQUE tranche
             throw ApiException.conflict("Vous avez déjà passé ce quiz (une seule tentative autorisée).");
         }
@@ -58,6 +65,7 @@ public class AttemptService {
     }
 
     @Transactional(readOnly = true)
+    // [EXPLICATION] Revoir son résultat d'un quiz déjà passé (page Résultat).
     public AttemptResult myResultForQuiz(CurrentUser student, long quizId) {
         Attempt attempt = attempts.findByQuizIdAndStudentId(quizId, student.id())
                 .orElseThrow(() -> ApiException.notFound("Aucune tentative pour ce quiz."));

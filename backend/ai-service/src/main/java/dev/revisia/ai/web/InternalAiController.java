@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
  * API INTERNE (appelée par quiz-service via Eureka). La gateway ne route pas /internal/** :
  * un navigateur ne peut pas déclencher directement une génération (coût OpenAI, contournement de la relecture).
  */
+// [EXPLICATION] ROUTE INTERNE : POST /internal/ai/quizzes/generate, appelée seulement par quiz-service (avec
+// le secret).
+// Le navigateur ne peut pas l'appeler : chaque génération coûte un appel à l'IA.
 @RestController
 @RequestMapping("/internal/ai")
 public class InternalAiController {

@@ -9,6 +9,10 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * Base : coursedb. Via la gateway : /api/courses/**, /api/media/covers/**.
  * Interne (non routé par la gateway) : /internal/courses/{id}/text.
  */
+// [EXPLICATION] COURSE-SERVICE (port 8082, base coursedb) : les COURS. L'enseignant dépose un PDF,
+// le service en extrait le texte (PDFBox) et le garde pour que l'IA puisse en tirer un quiz.
+// Dossiers : web/ (URL), service/ (logique), repository/ (base), domain/ (table courses), client/ (appels
+// vers quiz-service), seed/ (démo).
 @SpringBootApplication
 public class CourseServiceApplication {
 

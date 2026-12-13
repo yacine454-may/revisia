@@ -1,11 +1,21 @@
 # Configuration minimale locale : le nom du service et l'adresse du config-service.
 # Tout le reste (port, routes, CORS) est dans config-repo/gateway-service.yml.
+# [EXPLICATION] FICHIER DE CONFIGURATION LOCAL de gateway-service (dans son jar). Il ne contient presque rien
+# :
+# le nom du service et l'adresse du config-service. Au démarrage, gateway-service demande le reste
+# (port 8080, base de données, secrets) au config-service, qui lit config-repo/gateway-service.yml + config-
+# repo/application.yml.
 spring:
   application:
+    # [EXPLICATION] Nom du service : c'est sous ce nom qu'il s'inscrit dans Eureka et qu'il demande sa
+    # configuration.
     name: gateway-service
   config:
+    # [EXPLICATION] Adresse du config-service (http://localhost:8888 par défaut).
     import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   cloud:
     config:
       # Arrêt immédiat avec un message clair si le config-service n'est pas démarré.
+      # [EXPLICATION] Si le config-service n'est pas démarré, le service s'arrête tout de suite avec une
+      # erreur claire.
       fail-fast: true

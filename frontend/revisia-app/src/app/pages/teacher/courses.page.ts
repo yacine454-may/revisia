@@ -12,6 +12,10 @@ import { Api, errorMessage } from '../../core/api';
 import { Course } from '../../core/models';
 
 /** [FRONTEND - page enseignant] Mes cours : dépôt d'un PDF (+ couverture), modification, suppression, génération d'un quiz. */
+// [EXPLICATION] PAGE /teacher/courses : « Mes cours » de l'enseignant. Il dépose un cours en PDF (avec une
+// image de couverture), le modifie, le supprime, et lance la génération d'un quiz.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-courses-page',
   imports: [FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatProgressBarModule, MatTooltipModule, RouterLink],
@@ -22,6 +26,7 @@ import { Course } from '../../core/models';
     </header>
 
     @if (showForm()) {
+      <!-- [EXPLICATION] Formulaire de dépôt d'un cours : titre, description, fichier PDF et image. Le bouton envoie tout à course-service via upload(). -->
       <form class="card stack upload" (ngSubmit)="upload()">
         <h2>Déposer un nouveau cours</h2>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -53,6 +58,7 @@ import { Course } from '../../core/models';
       </form>
     }
 
+    <!-- [EXPLICATION] La grille des cours de l'enseignant : une carte par cours. -->
     <div class="grid">
       @for (c of list(); track c.id) {
         <article class="card lift course">
@@ -62,6 +68,7 @@ import { Course } from '../../core/models';
               <input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="changeCover(c, $event)" />
             </label>
           </div>
+          <!-- [EXPLICATION] Mode modification d'une carte (après un clic sur le crayon) : champs titre et description. -->
           @if (editing() === c.id) {
             <div class="body">
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-width">
@@ -89,6 +96,7 @@ import { Course } from '../../core/models';
               <button mat-icon-button (click)="startEdit(c)" matTooltip="Modifier" aria-label="Modifier"><mat-icon>edit</mat-icon></button>
               <button mat-icon-button class="danger" (click)="remove(c)" matTooltip="Supprimer" aria-label="Supprimer"><mat-icon>delete</mat-icon></button>
               <span class="spacer"></span>
+              <!-- [EXPLICATION] Bouton « Générer un quiz » : ouvre la page Mes quiz avec ce cours déjà choisi (?courseId=...). -->
               <a mat-flat-button routerLink="/teacher/quizzes" [queryParams]="{ courseId: c.id }"><mat-icon>auto_awesome</mat-icon> Générer un quiz</a>
             </div>
           }
@@ -109,10 +117,12 @@ import { Course } from '../../core/models';
     .actions { padding: 0 12px 14px; }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page.
 export class CoursesPage {
   protected readonly api = inject(Api);
   private readonly snackBar = inject(MatSnackBar);
 
+  // [EXPLICATION] Les cours de l'enseignant connecté, lus dans course-service (GET /api/courses/mine).
   protected readonly courses = this.api.myCourses();
   protected readonly list = computed(() => (this.courses.hasValue() ? this.courses.value() : []));
 
@@ -153,6 +163,7 @@ export class CoursesPage {
   }
 
   /** Refusé par le backend si des quiz ont été créés à partir de ce cours. */
+  // [EXPLICATION] Suppression d'un cours : le backend refuse si des quiz ont été créés à partir de ce cours.
   protected remove(course: Course): void {
     if (!confirm(`Supprimer le cours « ${course.title} » et son PDF ?`)) return;
     this.api.deleteCourse(course.id).subscribe({
@@ -173,6 +184,8 @@ export class CoursesPage {
     return (event.target as HTMLInputElement).files?.[0] ?? null;
   }
 
+  // [EXPLICATION] Envoie le nouveau cours à course-service (POST /api/courses). Le backend extrait le texte
+  // du PDF pour l'IA.
   protected upload(): void {
     this.uploading.set(true);
     this.api.createCourse(this.title(), this.description(), this.pdf()!, this.cover()).subscribe({

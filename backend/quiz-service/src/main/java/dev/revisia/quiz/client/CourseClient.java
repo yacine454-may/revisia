@@ -7,6 +7,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 /** REST interne vers course-service (/internal/** : non exposé par la gateway). */
+// [EXPLICATION] CLIENT vers COURSE-SERVICE : récupère le texte du PDF d'un cours (GET
+// /internal/courses/{id}/text).
 @Component
 public class CourseClient {
 
@@ -24,6 +26,8 @@ public class CourseClient {
             return http.get().uri("/internal/courses/{id}/text", courseId).retrieve().body(CourseText.class);
         } catch (HttpClientErrorException.NotFound e) {
             throw ApiException.notFound("Cours introuvable.");
+        // [EXPLICATION] PANNE : course-service arrêté → erreur 503 claire (« service des cours indisponible
+        // »).
         } catch (RestClientException e) {
             throw new ApiException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
                     "Le service des cours est indisponible. Réessayez dans un instant.");

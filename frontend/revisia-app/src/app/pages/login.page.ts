@@ -10,11 +10,16 @@ import { AuthService } from '../core/auth';
 import { Role } from '../core/models';
 
 /** [FRONTEND - page] Connexion ou inscription (l'utilisateur choisit : étudiant ou enseignant). */
+// [EXPLICATION] PAGE /login : connexion et inscription. Le formulaire envoie l'e-mail et le mot de passe à
+// user-service, qui renvoie un jeton JWT.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-login-page',
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
   template: `
     <div class="login">
+      <!-- [EXPLICATION] Partie gauche : présentation de RévisIA (texte fixe). -->
       <section class="hero">
         <div class="brand"><span class="logo"><mat-icon>auto_awesome</mat-icon></span>RévisIA</div>
         <h1>Révisez mieux avec des quiz <span>validés par vos enseignants</span>.</h1>
@@ -26,11 +31,13 @@ import { Role } from '../core/models';
       </section>
 
       <section class="panel">
+        <!-- [EXPLICATION] Le formulaire. (ngSubmit) = appelle submit() quand on valide. Le même formulaire sert à la connexion et à l'inscription. -->
         <form class="card form" (ngSubmit)="submit()">
           <h2>{{ registering() ? 'Créer un compte' : 'Connexion' }}</h2>
           <p class="muted">{{ registering() ? 'Quelques secondes suffisent.' : 'Heureux de vous revoir !' }}</p>
 
           @if (registering()) {
+            <!-- [EXPLICATION] Inscription seulement : choix du rôle, Étudiant ou Enseignant. -->
             <div class="roles" role="radiogroup" aria-label="Je suis">
               @for (r of roles; track r.value) {
                 <button type="button" class="role" [class.selected]="role() === r.value" (click)="role.set(r.value)"
@@ -46,6 +53,7 @@ import { Role } from '../core/models';
           }
           <mat-form-field appearance="outline">
             <mat-label>E-mail</mat-label>
+            <!-- [EXPLICATION] [(ngModel)] relie le champ au signal email de la classe : ce que l'utilisateur tape y est rangé automatiquement. -->
             <input matInput type="email" name="email" [(ngModel)]="email" autocomplete="username" />
           </mat-form-field>
           <mat-form-field appearance="outline">
@@ -57,6 +65,7 @@ import { Role } from '../core/models';
 
           @if (error()) { <p class="error-text" role="alert">{{ error() }}</p> }
           @if (info()) { <p class="info" role="status">{{ info() }}</p> }
+          <!-- [EXPLICATION] [disabled] : le bouton est grisé tant que le formulaire n'est pas valide (voir valid() dans la classe). -->
           <button mat-flat-button type="submit" [disabled]="!valid() || loading()">
             {{ loading() ? 'Un instant…' : registering() ? 'Créer mon compte' : 'Se connecter' }}
           </button>
@@ -106,6 +115,8 @@ import { Role } from '../core/models';
     }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page. signal('') = une valeur qui, quand elle change, met à jour l'affichage
+// toute seule.
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -125,11 +136,15 @@ export class LoginPage {
   protected readonly info = signal('');
 
   /** Mêmes règles que le backend : e-mail valide, 8 caractères à l'inscription, nom obligatoire. */
+  // [EXPLICATION] Le formulaire est-il valide ? E-mail correct, mot de passe d'au moins 8 caractères à
+  // l'inscription, nom rempli.
   protected readonly valid = computed(() =>
     /^\S+@\S+\.\S+$/.test(this.email())
     && this.password().length >= (this.registering() ? 8 : 1)
     && (!this.registering() || this.name().trim() !== ''));
 
+  // [EXPLICATION] Clic sur le bouton : connexion (auth.login) ou inscription (auth.register), puis
+  // redirection vers la page d'accueil du rôle.
   protected submit(): void {
     const request = this.registering()
       ? this.auth.register(this.name(), this.email(), this.password(), this.role())

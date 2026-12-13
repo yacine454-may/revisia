@@ -1,9 +1,13 @@
 # Configuration COMMUNE à tous les services clients du config-service.
 # Chaque service a en plus son propre fichier <nom-du-service>.yml (prioritaire sur celui-ci).
 
+# [EXPLICATION] config-repo/application.yml = réglages COMMUNS envoyés à TOUS les services par le config-
+# service.
+# Ici : adresse d'Eureka, base H2, secrets JWT et interne, dossier des données.
 eureka:
   client:
     service-url:
+      # [EXPLICATION] Adresse de l'annuaire Eureka où chaque service s'inscrit.
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
     # Dev : les services se découvrent en ~5 s au lieu de ~30 s après un (re)démarrage.
     registry-fetch-interval-seconds: 5
@@ -23,6 +27,8 @@ management:
 # Base de données : H2 en mode FICHIER (base Java embarquée, aucune installation).
 # Une base par service : l'URL (jdbc:h2:file:...) est dans chaque <service>.yml.
 spring:
+  # [EXPLICATION] Base de données H2 : identifiant « sa », mot de passe vide (le chemin de chaque base est
+  # dans <service>.yml).
   datasource:
     username: sa
     password: ""
@@ -34,17 +40,25 @@ spring:
     open-in-view: false
     hibernate:
       # Dev : Hibernate crée/met à jour les tables à partir des entités.
+      # [EXPLICATION] Hibernate crée les TABLES tout seul à partir des classes @Entity (pas de script SQL à
+      # écrire).
       ddl-auto: update
 
 revisia:
   # Secret HMAC partagé : user-service SIGNE les JWT, la gateway les VÉRIFIE. (>= 32 caractères)
+  # [EXPLICATION] SECRET DU JWT : user-service s'en sert pour SIGNER les jetons ; la gateway et les services
+  # pour les VÉRIFIER.
+  # Les jetons sont valables 8 heures (validity-hours).
   jwt:
     secret: ${JWT_SECRET:revisia-dev-secret-a-changer-en-production-0123456789}
     validity-hours: 8
   # Secret partagé ENTRE services : routes /internal/** et appels gRPC. Jamais envoyé au navigateur.
+  # [EXPLICATION] Secret que les services s'envoient entre eux (en-tête X-Internal-Token et gRPC) ; le
+  # navigateur ne le voit jamais.
   internal:
     secret: ${INTERNAL_SECRET:revisia-internal-secret-a-changer-en-production}
   # Dossier des données locales (bases H2 + fichiers déposés). Hors du dépôt Git.
+  # [EXPLICATION] Dossier des données : ~/.revisia (bases H2 dans db/, fichiers déposés dans storage/).
   data-dir: ${REVISIA_DATA_DIR:${user.home}/.revisia}
   storage:
     root: ${revisia.data-dir}/storage

@@ -8,6 +8,10 @@ import { Api, errorMessage } from '../../core/api';
 import { ScoreChartComponent } from '../../shared/components/score-chart.component';
 
 /** [FRONTEND - page enseignant] Tableau de bord des quiz publiés (statistiques en GraphQL). */
+// [EXPLICATION] PAGE /teacher/dashboard : TABLEAU DE BORD : les statistiques des quiz publiés (tentatives,
+// moyenne, répartition des notes, questions les plus ratées). Données en GraphQL depuis attempt-service.
+// Le fichier a 3 parties : template (le HTML affiché), styles (le CSS de cette page) et la classe en bas
+// (données et fonctions).
 @Component({
   selector: 'app-dashboard-page',
   imports: [MatFormFieldModule, MatSelectModule, MatIconModule, MatProgressBarModule, DecimalPipe, ScoreChartComponent],
@@ -27,6 +31,7 @@ import { ScoreChartComponent } from '../../shared/components/score-chart.compone
 
     @if (stats.hasValue()) {
       @let s = stats.value();
+      <!-- [EXPLICATION] Les 4 chiffres clés du quiz choisi : tentatives, moyenne, meilleure et plus basse note. -->
       <div class="kpis">
         <div class="card kpi"><mat-icon>groups</mat-icon><strong>{{ s.attemptCount }}</strong><span>tentatives</span></div>
         <div class="card kpi"><mat-icon>functions</mat-icon><strong>{{ s.averageGrade20 | number: '1.1-1' }}</strong><span>moyenne /20</span></div>
@@ -39,9 +44,11 @@ import { ScoreChartComponent } from '../../shared/components/score-chart.compone
         <div class="two-columns">
           <section class="card">
             <h2>Répartition des notes</h2>
+            <!-- [EXPLICATION] L'histogramme de la répartition des notes (composant shared/components/score-chart). -->
             <app-score-chart [buckets]="s.distribution" />
           </section>
           <section class="card">
+            <!-- [EXPLICATION] Les questions les plus ratées, avec le pourcentage d'échec. -->
             <h2>Questions les plus ratées</h2>
             @for (q of s.mostMissed; track q.questionId) {
               <div class="missed">
@@ -57,6 +64,7 @@ import { ScoreChartComponent } from '../../shared/components/score-chart.compone
       <div class="empty"><mat-icon>insights</mat-icon><p>Publiez un quiz pour voir ici les résultats de vos étudiants.</p></div>
     }
 
+    <!-- [EXPLICATION] Tableau « Vue d'ensemble » : tous les quiz publiés, avec leurs tentatives et leur moyenne. Un clic sur une ligne choisit ce quiz. -->
     @if (overview.hasValue() && overview.value().length) {
       <h2 class="section-title">Vue d'ensemble</h2>
       <div class="card" style="padding: 8px">
@@ -85,6 +93,7 @@ import { ScoreChartComponent } from '../../shared/components/score-chart.compone
     .bar div { height: 100%; border-radius: 4px; background: var(--bad); }
   `,
 })
+// [EXPLICATION] LOGIQUE de la page.
 export class DashboardPage {
   /** ?quizId=... quand on arrive depuis « Mes quiz ». */
   readonly quizId = input<string>();
@@ -95,7 +104,10 @@ export class DashboardPage {
     (this.quizzes.hasValue() ? this.quizzes.value() : []).filter((q) => q.status === 'PUBLISHED'));
 
   /** Quiz de l'URL, sinon le premier publié ; changer la sélection recharge les statistiques. */
+  // [EXPLICATION] Le quiz affiché : celui de l'adresse (?quizId=), sinon le premier publié.
   protected readonly selected = linkedSignal(() => Number(this.quizId()) || this.published()[0]?.id || null);
+  // [EXPLICATION] Statistiques du quiz choisi (requête GraphQL quizStats). Changer de quiz relance la requête
+  // toute seule.
   protected readonly stats = this.api.quizStats(this.selected);
   protected readonly overview = this.api.statsOverview(() => this.published().map((q) => q.id));
   protected readonly message = errorMessage;

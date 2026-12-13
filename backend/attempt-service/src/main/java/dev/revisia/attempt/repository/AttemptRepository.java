@@ -8,8 +8,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+// [EXPLICATION] Accès aux tables attempts et attempt_answers. Spring Data écrit le SQL à partir du nom des
+// méthodes.
 public interface AttemptRepository extends JpaRepository<Attempt, Long> {
 
+    // [EXPLICATION] → l'étudiant a-t-il déjà passé ce quiz ? (une seule tentative autorisée)
     boolean existsByQuizIdAndStudentId(Long quizId, Long studentId);
 
     Optional<Attempt> findByQuizIdAndStudentId(Long quizId, Long studentId);

@@ -4,6 +4,8 @@ import { Component, computed, input } from '@angular/core';
 const COLORS = ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e'];
 
 /** [FRONTEND - composant web n°4] Histogramme de la répartition des notes, en simple HTML/CSS. */
+// [EXPLICATION] COMPOSANT réutilisable : l'histogramme de la répartition des notes du tableau de bord, en
+// simple HTML/CSS. Chaque barre a une hauteur proportionnelle au nombre d'étudiants.
 @Component({
   selector: 'app-score-chart',
   template: `

@@ -20,6 +20,8 @@ import org.hibernate.type.SqlTypes;
 import java.util.ArrayList;
 import java.util.List;
 
+// [EXPLICATION] ENTITÉ = la table « questions ». Une question appartient à un quiz et a plusieurs choix de
+// réponse.
 @Entity
 @Table(name = "questions")
 public class Question {
@@ -28,6 +30,7 @@ public class Question {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // [EXPLICATION] Relation N → 1 : plusieurs questions pour un quiz (colonne quiz_id = clé étrangère).
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "quiz_id")
     private Quiz quiz;
@@ -50,8 +53,10 @@ public class Question {
     private int position;
 
     /** true = proposée par l'IA ; false = écrite ou ajoutée par l'enseignant. */
+    // [EXPLICATION] true si l'IA l'a proposée, false si l'enseignant l'a écrite (affiché dans la relecture).
     private boolean aiGenerated;
 
+    // [EXPLICATION] Une question a plusieurs choix (table choices).
     @OneToMany(mappedBy = "question", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
     private List<Choice> choices = new ArrayList<>();

@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 /** Images PNG générées (avatars, couvertures) pour les données de test : un fond coloré et un texte centré. */
+// [EXPLICATION] Dessine des images PNG simples (fond coloré + texte) pour les données de démonstration :
+// avatars des comptes de test et couvertures des cours d'exemple.
 public final class PlaceholderImages {
 
     private static final Color[] PALETTE = {

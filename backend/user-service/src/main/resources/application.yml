@@ -1,9 +1,18 @@
 # Configuration minimale locale ; le reste est dans config-repo/user-service.yml et config-repo/application.yml.
+# [EXPLICATION] FICHIER DE CONFIGURATION LOCAL de user-service (dans son jar). Il ne contient presque rien :
+# le nom du service et l'adresse du config-service. Au démarrage, user-service demande le reste
+# (port 8081, base de données, secrets) au config-service, qui lit config-repo/user-service.yml + config-
+# repo/application.yml.
 spring:
   application:
+    # [EXPLICATION] Nom du service : c'est sous ce nom qu'il s'inscrit dans Eureka et qu'il demande sa
+    # configuration.
     name: user-service
   config:
+    # [EXPLICATION] Adresse du config-service (http://localhost:8888 par défaut).
     import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   cloud:
     config:
+      # [EXPLICATION] Si le config-service n'est pas démarré, le service s'arrête tout de suite avec une
+      # erreur claire.
       fail-fast: true

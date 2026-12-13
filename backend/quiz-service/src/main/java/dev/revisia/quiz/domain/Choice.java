@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+// [EXPLICATION] ENTITÉ = la table « choices » : une réponse proposée pour une question.
 @Entity
 @Table(name = "choices")
 public class Choice {
@@ -26,6 +27,8 @@ public class Choice {
     private String text;
 
     /** Bonne réponse ? JAMAIS envoyé aux étudiants avant la correction. */
+    // [EXPLICATION] Est-ce la bonne réponse ? Ce champ n'est JAMAIS envoyé aux étudiants (voir
+    // QuizViews.StudentChoice).
     private boolean correct;
 
     private int position;

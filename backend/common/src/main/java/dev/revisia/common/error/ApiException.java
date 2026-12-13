@@ -3,6 +3,9 @@ package dev.revisia.common.error;
 import org.springframework.http.HttpStatus;
 
 /** Erreur métier traduite en réponse HTTP (ProblemDetail) par {@link CommonExceptionHandler}. */
+// [EXPLICATION] Erreur « métier » qu'on lance dans le code (ex. throw ApiException.notFound("Quiz
+// introuvable")).
+// CommonExceptionHandler la transforme en réponse HTTP avec le bon code (400, 401, 403, 404, 409).
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;
@@ -16,6 +19,8 @@ public class ApiException extends RuntimeException {
         return status;
     }
 
+    // [EXPLICATION] Raccourcis : 400 = requête invalide, 401 = pas connecté, 403 = interdit, 404 =
+    // introuvable, 409 = conflit.
     public static ApiException badRequest(String message) {
         return new ApiException(HttpStatus.BAD_REQUEST, message);
     }

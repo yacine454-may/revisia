@@ -1,6 +1,9 @@
 # Schéma GraphQL de quiz-service : relecture des brouillons par l'enseignant.
 # Testable dans le navigateur : http://localhost:8083/graphiql (en-têtes X-User-Id: 1, X-User-Role: TEACHER).
 
+# [EXPLICATION] SCHÉMA GraphQL de quiz-service = la liste de tout ce que le frontend peut demander sur
+# /graphql.
+# Query = LECTURES. Chaque champ correspond à une méthode @QueryMapping de QuizGraphQlController (même nom).
 type Query {
     "Quiz complet avec les bonnes réponses (enseignant propriétaire uniquement)."
     quiz(id: ID!): Quiz!
@@ -8,6 +11,8 @@ type Query {
     myQuizzes: [QuizSummary!]!
 }
 
+# [EXPLICATION] Mutation = MODIFICATIONS. Chaque champ correspond à une méthode @MutationMapping.
+# Le « ! » veut dire « obligatoire » (jamais null).
 type Mutation {
     updateQuestion(id: ID!, input: QuestionInput!): Question!
     addQuestion(quizId: ID!, input: QuestionInput!): Question!
@@ -15,10 +20,12 @@ type Mutation {
     renameQuiz(id: ID!, title: String!): Quiz!
 }
 
+# [EXPLICATION] Les listes de valeurs possibles (mêmes noms que les enums Java).
 enum QuizStatus { GENERATING DRAFT PUBLISHED FAILED }
 enum Difficulty { EASY MEDIUM HARD }
 enum QuestionType { SINGLE_CHOICE MULTIPLE_CHOICE TRUE_FALSE }
 
+# [EXPLICATION] Les TYPES d'objets renvoyés. Le frontend choisit les champs dont il a besoin dans sa requête.
 type Quiz {
     id: ID!
     courseId: ID!
@@ -63,6 +70,7 @@ type Choice {
     correct: Boolean!
 }
 
+# [EXPLICATION] INPUT = objet ENVOYÉ par le frontend dans une mutation (une question modifiée).
 input QuestionInput {
     statement: String!
     explanation: String

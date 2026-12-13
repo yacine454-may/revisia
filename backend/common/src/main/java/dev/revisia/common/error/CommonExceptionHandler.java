@@ -23,6 +23,9 @@ import java.util.stream.Collectors;
  * ResponseEntityExceptionHandler gère déjà les erreurs standard de Spring MVC (JSON illisible, 404,
  * méthode non autorisée, fichier trop gros...). On ajoute nos erreurs métier et un filet de sécurité.
  */
+// [EXPLICATION] GESTION DES ERREURS commune à tous les services : toute exception remonte ici
+// et devient une réponse JSON propre (ProblemDetail : status, title, detail), sans pile d'erreur Java.
+// C'est le message « detail » que le frontend affiche à l'utilisateur.
 @RestControllerAdvice
 @Order(Ordered.LOWEST_PRECEDENCE)
 public class CommonExceptionHandler extends ResponseEntityExceptionHandler {
@@ -30,11 +33,14 @@ public class CommonExceptionHandler extends ResponseEntityExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(CommonExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
+    // [EXPLICATION] Nos erreurs métier : on garde leur code HTTP et leur message.
     ProblemDetail onApi(ApiException e) {
         return problem(e.status(), e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
+    // [EXPLICATION] Toute autre erreur (bug, base indisponible...) : 500 + message générique ; le détail va
+    // dans les logs.
     ProblemDetail onUnexpected(Exception e) {
         log.error("Erreur inattendue", e);
         return problem(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne. Réessayez plus tard.");
@@ -42,6 +48,7 @@ public class CommonExceptionHandler extends ResponseEntityExceptionHandler {
 
     /** Message lisible : "champ : raison, champ : raison". */
     @Override
+    // [EXPLICATION] Erreurs de validation (@NotBlank, @Size... sur les DTO) : on liste les champs fautifs.
     protected ResponseEntity<Object> handleMethodArgumentNotValid(@NonNull MethodArgumentNotValidException e,
                                                                   @NonNull HttpHeaders headers,
                                                                   @NonNull HttpStatusCode status,

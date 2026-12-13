@@ -1,3 +1,4 @@
+# [EXPLICATION] Configuration de la GATEWAY (port 8080) : CORS et ROUTES vers les services.
 server:
   port: 8080
 
@@ -7,6 +8,7 @@ spring:
       server:
         webflux:
           # CORS : autorise le frontend Angular en dev. Géré ici, une seule fois, et pas dans chaque service.
+          # [EXPLICATION] CORS : autorise le site Angular (http://localhost:4200) à appeler la gateway.
           globalcors:
             cors-configurations:
               '[/**]':
@@ -19,27 +21,35 @@ spring:
           # Routage. "lb://nom" = le nom enregistré dans Eureka ; la gateway choisit une instance.
           # Le flux SSE (text/event-stream) passe sans configuration : Netty transmet les octets
           # dès qu'ils arrivent, sans attendre la fin de la réponse.
+          # [EXPLICATION] TABLE DE ROUTAGE : selon le début de l'adresse (Path=...), la requête part vers tel
+          # service.
+          # lb://user-service = « demande à Eureka l'adresse de user-service ».
           routes:
+            # [EXPLICATION] /api/auth, /api/users, /api/admin, avatars → user-service (8081)
             - id: user-service
               uri: lb://user-service
               predicates:
                 - Path=/api/auth/**,/api/users/**,/api/admin/**,/api/media/avatars/**
 
+            # [EXPLICATION] /api/courses, couvertures → course-service (8082)
             - id: course-service
               uri: lb://course-service
               predicates:
                 - Path=/api/courses/**,/api/media/covers/**
 
+            # [EXPLICATION] /graphql, /api/quizzes, images des questions → quiz-service (8083)
             - id: quiz-service
               uri: lb://quiz-service
               predicates:
                 - Path=/graphql,/api/quizzes/**,/api/media/questions/**
 
+            # [EXPLICATION] /api/ai → ai-service (8084)
             - id: ai-service
               uri: lb://ai-service
               predicates:
                 - Path=/api/ai/**
 
+            # [EXPLICATION] /api/attempts, /api/stats → attempt-service (8085)
             - id: attempt-service
               uri: lb://attempt-service
               predicates:

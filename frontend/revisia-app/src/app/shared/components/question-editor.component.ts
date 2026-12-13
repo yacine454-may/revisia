@@ -19,6 +19,10 @@ const TYPES: QuestionType[] = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE']
  * Sert aussi à CRÉER une question (question = null). Il ne parle pas au backend :
  * il émet "save" / "remove" / "imageSelected", et la page de relecture appelle l'API.
  */
+// [EXPLICATION] COMPOSANT réutilisable : l'ÉDITEUR d'une question, utilisé dans la page de relecture
+// (review).
+// Il ne parle pas au backend : il prévient la page (save, remove, imageSelected) et c'est la page qui appelle
+// l'API.
 @Component({
   selector: 'app-question-editor',
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
@@ -34,6 +38,7 @@ const TYPES: QuestionType[] = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE']
       </header>
       @if (question()?.imageUrl) { <img [src]="question()!.imageUrl" alt="Illustration de la question" /> }
 
+      <!-- [EXPLICATION] Choix du type de question : une bonne réponse, plusieurs bonnes réponses, ou Vrai/Faux. -->
       <div class="types" role="radiogroup" aria-label="Type de question">
         @for (t of types; track t) {
           <button type="button" class="type" [class.selected]="type() === t" (click)="changeType(t)" [disabled]="readonly()"
@@ -41,12 +46,14 @@ const TYPES: QuestionType[] = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE']
         }
       </div>
 
+      <!-- [EXPLICATION] Champ de l'énoncé de la question. -->
       <mat-form-field appearance="outline" class="full-width">
         <mat-label>Énoncé</mat-label>
         <textarea matInput rows="2" [(ngModel)]="statement" [readonly]="readonly()"></textarea>
       </mat-form-field>
 
       <p class="muted small">{{ hint() }}</p>
+      <!-- [EXPLICATION] Une ligne par réponse : le rond (ou la case) marque la bonne réponse, puis le texte de la réponse. -->
       @for (choice of choices(); track $index; let i = $index) {
         <div class="choice" [class.correct]="choice.correct">
           <button type="button" class="mark" (click)="toggleCorrect(i)" [disabled]="readonly()" [attr.aria-label]="'Bonne réponse : ' + (i + 1)">
@@ -66,12 +73,14 @@ const TYPES: QuestionType[] = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE']
         <button mat-button type="button" (click)="addChoice()"><mat-icon>add</mat-icon> Ajouter une réponse</button>
       }
 
+      <!-- [EXPLICATION] Explication montrée à l'étudiant après la correction. -->
       <mat-form-field appearance="outline" class="full-width explanation">
         <mat-label>Explication (montrée à l'étudiant après correction)</mat-label>
         <textarea matInput rows="2" [(ngModel)]="explanation" [readonly]="readonly()"></textarea>
       </mat-form-field>
 
       @if (!readonly()) {
+        <!-- [EXPLICATION] Boutons du bas : Image, Supprimer et Enregistrer (grisé tant qu'il y a un problème ou rien de modifié). -->
         <footer class="row">
           @if (problem()) { <span class="problem"><mat-icon>warning</mat-icon>{{ problem() }}</span> }
           <span class="spacer"></span>
@@ -111,6 +120,8 @@ const TYPES: QuestionType[] = ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE']
     .danger { color: var(--bad); }
   `,
 })
+// [EXPLICATION] LOGIQUE de l'éditeur. input = ce que la page lui donne (la question) ; output = ce qu'il
+// renvoie à la page.
 export class QuestionEditorComponent {
   readonly question = input<Question | null>(null);
   readonly index = input(1);
@@ -137,6 +148,8 @@ export class QuestionEditorComponent {
         : 'Cliquez sur le rond pour désigner la bonne réponse.');
 
   /** Mêmes règles que le backend (QuestionRules.java), pour prévenir avant l'envoi. */
+  // [EXPLICATION] Vérifie la question avant l'envoi, avec les mêmes règles que le backend
+  // (QuestionRules.java) : énoncé rempli, pas de réponse vide ni en double, bon nombre de bonnes réponses.
   protected readonly problem = computed(() => {
     const texts = this.choices().map((c) => c.text.trim().toLowerCase());
     const correct = this.choices().filter((c) => c.correct).length;
@@ -159,6 +172,8 @@ export class QuestionEditorComponent {
   }
 
   /** Changer de type : Vrai/Faux impose ses deux réponses ; « une réponse » ne garde qu'une bonne réponse. */
+  // [EXPLICATION] Changement de type : Vrai/Faux impose ses 2 réponses ; « une bonne réponse » n'en garde
+  // qu'une.
   protected changeType(type: QuestionType): void {
     if (type === 'TRUE_FALSE') {
       this.choices.set(TRUE_FALSE_CHOICES);
@@ -196,6 +211,7 @@ export class QuestionEditorComponent {
     if (file) this.imageSelected.emit(file);
   }
 
+  // [EXPLICATION] Bouton Enregistrer / Ajouter : envoie la question à la page (save.emit).
   protected submit(): void {
     this.save.emit(this.value());
     if (!this.question()) this.reset(); // formulaire de création vidé après l'ajout

@@ -17,6 +17,8 @@ import java.util.Set;
  * Une question est juste si l'étudiant a coché EXACTEMENT les bonnes réponses
  * (une seule pour un QCM ou un Vrai/Faux, toutes les bonnes et aucune fausse pour « plusieurs réponses »).
  */
+// [EXPLICATION] LA CORRECTION. Une question est juste si l'étudiant a coché EXACTEMENT les bonnes réponses.
+// Une question sans réponse compte fausse. Testée dans GraderAndStatsTest.
 public final class Grader {
 
     private Grader() {
@@ -29,6 +31,8 @@ public final class Grader {
                 throw ApiException.badRequest("Plusieurs réponses envoyées pour la question " + a.questionId() + ".");
             }
         }
+        // [EXPLICATION] Sécurité : refuse une question ou une réponse qui n'appartient pas à ce quiz (requête
+        // trafiquée).
         for (Long questionId : chosen.keySet()) {
             if (key.getQuestionsList().stream().noneMatch(q -> q.getQuestionId() == questionId)) {
                 throw ApiException.badRequest("La question " + questionId + " n'appartient pas à ce quiz.");
@@ -44,6 +48,7 @@ public final class Grader {
                     if (!"MULTIPLE_CHOICE".equals(q.getType()) && ids.size() > 1) {
                         throw ApiException.badRequest("Une seule réponse est attendue pour la question " + q.getQuestionId() + ".");
                     }
+                    // [EXPLICATION] Compare l'ensemble coché avec l'ensemble des bonnes réponses.
                     boolean correct = !ids.isEmpty() && new HashSet<>(ids).equals(correctIds(q));
                     return new AttemptAnswer(q.getQuestionId(), ids, correct);
                 })

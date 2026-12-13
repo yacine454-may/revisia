@@ -20,6 +20,9 @@ import java.util.regex.Pattern;
  * Stockage local des fichiers déposés (PDF, images) : {@code <root>/<dossier>/<uuid>.<ext>}.
  * Seul le nom du fichier est enregistré en base.
  */
+// [EXPLICATION] STOCKAGE DES FICHIERS (PDF des cours, couvertures, avatars, images des questions) sur le
+// disque.
+// En base, on ne garde que le nom du fichier (ex. 3f2a...e1.pdf), pas le fichier lui-même.
 public class FileStorage {
 
     public static final Set<String> PDF_TYPES = Set.of("application/pdf");
@@ -33,6 +36,8 @@ public class FileStorage {
             "image/webp", "webp");
 
     /** Noms produits par save() : pas de "/" ni "..", ce qui empêche de sortir du dossier. */
+    // [EXPLICATION] Sécurité : refuse les noms comme "../../secret" pour qu'on ne puisse pas lire un fichier
+    // hors du dossier.
     private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9_-]+\\.[A-Za-z0-9]{1,5}");
 
     private final Path root;
@@ -47,6 +52,8 @@ public class FileStorage {
     }
 
     /** Enregistre un fichier envoyé par l'utilisateur, après contrôle de son type. */
+    // [EXPLICATION] Enregistre un fichier envoyé par le navigateur, après avoir vérifié son type (PDF, PNG,
+    // JPEG...).
     public String save(String folder, MultipartFile file, Set<String> allowedTypes) {
         if (file == null || file.isEmpty()) throw ApiException.badRequest("Fichier vide.");
         String type = file.getContentType();
@@ -62,6 +69,7 @@ public class FileStorage {
 
     /** Enregistre des octets ; renvoie le nom du fichier créé. */
     public String save(String folder, byte[] data, String extension) {
+        // [EXPLICATION] Nom aléatoire et unique (UUID) : deux fichiers ne peuvent pas s'écraser.
         String name = UUID.randomUUID() + "." + extension;
         try {
             Path dir = Files.createDirectories(root.resolve(folder));
@@ -72,6 +80,7 @@ public class FileStorage {
         }
     }
 
+    // [EXPLICATION] Relit un fichier pour l'envoyer au navigateur (ex. GET /api/media/covers/xxx.png).
     public Resource load(String folder, String file) {
         if (file == null || !SAFE_NAME.matcher(file).matches()) throw ApiException.notFound("Fichier introuvable.");
         Path path = root.resolve(folder).resolve(file).normalize();

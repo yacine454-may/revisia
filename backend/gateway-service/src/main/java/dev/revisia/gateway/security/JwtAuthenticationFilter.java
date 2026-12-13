@@ -26,6 +26,8 @@ import java.nio.charset.StandardCharsets;
  * Le jeton est transmis tel quel au service, qui le vérifie À NOUVEAU (ServiceSecurityFilter, module common) :
  * un service appelé directement sur son port est donc protégé lui aussi.
  */
+// [EXPLICATION] FILTRE JWT DE LA GATEWAY (1re barrière). Il s'exécute pour CHAQUE requête qui arrive sur le
+// port 8080.
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
@@ -36,6 +38,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     /** Routes accessibles sans être connecté. */
+    // [EXPLICATION] Routes qui ne demandent pas d'être connecté : connexion, inscription, images.
     static boolean isPublic(HttpMethod method, String path) {
         if (HttpMethod.OPTIONS.equals(method)) return true;          // pré-requête CORS
         if (path.startsWith("/api/auth/")) return true;               // inscription, connexion
@@ -48,15 +51,19 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
         if (isPublic(request.getMethod(), request.getPath().value())) {
             return chain.filter(exchange);
         }
+        // [EXPLICATION] On lit l'en-tête « Authorization: Bearer <jeton> » envoyé par le frontend (auth.ts).
         String header = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (header == null || !header.startsWith("Bearer ")) {
             return reject(exchange, "Authentification requise.");
         }
         try {
+            // [EXPLICATION] Vérifie la signature et l'expiration du jeton. S'il est faux ou expiré :
+            // exception, donc 401.
             Jwts.parser().verifyWith(key).build().parseSignedClaims(header.substring(7));
         } catch (JwtException | IllegalArgumentException e) {
             return reject(exchange, "Session invalide ou expirée. Reconnectez-vous.");
         }
+        // [EXPLICATION] Jeton valide : la requête continue vers le service (qui revérifiera le jeton).
         return chain.filter(exchange); // l'en-tête Authorization est transmis au service
     }
 
@@ -71,6 +78,7 @@ public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
     /** Avant le routage vers le service (Integer.MAX_VALUE). */
     @Override
+    // [EXPLICATION] Ordre du filtre : il passe avant le routage vers le service.
     public int getOrder() {
         return 1_000;
     }

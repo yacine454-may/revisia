@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /** Génère un QCM à partir du texte d'un cours, en sortie structurée (JSON -> records). */
+// [EXPLICATION] GÉNÉRATION D'UN QUIZ PAR L'IA : c'est le cœur de l'IA de RévisIA.
 @Service
 public class QuizGenerationService {
 
@@ -28,8 +29,13 @@ public class QuizGenerationService {
         this.textLimiter = textLimiter;
     }
 
+    // [EXPLICATION] Étapes : 1) couper le cours s'il est trop long ; 2) écrire le PROMPT ;
+    // 3) appeler le modèle et récupérer un JSON structuré ; 4) écarter les questions mal formées.
     public GeneratedQuiz generate(QuizGenerationRequest request) {
         String course = textLimiter.limit(request.text());
+        // [EXPLICATION] Le PROMPT (le message envoyé à l'IA) : nombre de questions, langue, difficulté,
+        // règles, puis le texte du cours entre <<< et >>>.
+        // Les %d et %s sont remplacés par les vraies valeurs grâce à .formatted(...).
         String prompt = """
                 Génère un quiz de %d questions à choix multiple à partir du cours ci-dessous.
                 Contraintes :
@@ -50,6 +56,7 @@ public class QuizGenerationService {
 
         // Le modèle peut parfois renvoyer un JSON invalide ou un quiz vide : une seconde tentative suffit en général.
         AiGenerationException lastError = null;
+        // [EXPLICATION] Si la réponse de l'IA est inutilisable, on réessaie une 2e fois.
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
                 return sanitize(callModel(prompt), request.questionCount());
@@ -63,6 +70,9 @@ public class QuizGenerationService {
 
     private GeneratedQuiz callModel(String prompt) {
         try {
+            // [EXPLICATION] L'APPEL À L'IA. .entity(GeneratedQuiz.class) : Spring AI demande un JSON de cette
+            // forme
+            // au modèle et le transforme directement en objet Java (sortie structurée).
             return chatClient.prompt().user(prompt).call().entity(GeneratedQuiz.class);
         } catch (NonTransientAiException | TransientAiException e) {
             throw e; // erreur côté OpenAI (clé, quota, indisponibilité) : gérée par le handler global
@@ -72,6 +82,7 @@ public class QuizGenerationService {
     }
 
     /** Écarte les questions mal formées et limite au nombre demandé. */
+    // [EXPLICATION] Nettoyage : garde seulement les questions valides, pas plus que le nombre demandé.
     GeneratedQuiz sanitize(GeneratedQuiz raw, int maxQuestions) {
         if (raw == null || raw.questions() == null) {
             throw new AiGenerationException("L'IA n'a renvoyé aucune question.");
@@ -91,6 +102,8 @@ public class QuizGenerationService {
         return new GeneratedQuiz(title, valid);
     }
 
+    // [EXPLICATION] Question valide = énoncé non vide, exactement 4 choix différents et non vides, bon index
+    // de réponse.
     private static boolean isValid(GeneratedQuestion q) {
         return q != null
                 && q.statement() != null && !q.statement().isBlank()

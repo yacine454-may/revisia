@@ -18,6 +18,9 @@ import java.util.List;
  * Tentative d'un étudiant sur un quiz. Contrainte d'unicité (quiz, étudiant) : UNE seule tentative par quiz,
  * garantie par la base même en cas de double envoi simultané.
  */
+// [EXPLICATION] ENTITÉ = la table « attempts » : une tentative = un étudiant a passé un quiz.
+// La contrainte UNIQUE (quizId, studentId) garantit, dans la base elle-même, UNE SEULE tentative par quiz et
+// par étudiant.
 @Entity
 @Table(name = "attempts", uniqueConstraints = @UniqueConstraint(columnNames = {"quizId", "studentId"}))
 public class Attempt {
@@ -27,6 +30,8 @@ public class Attempt {
     private Long id;
 
     @Column(nullable = false)
+    // [EXPLICATION] Ids du quiz (quiz-service) et de l'étudiant (user-service) : d'autres bases, donc de
+    // simples nombres.
     private Long quizId;
 
     @Column(nullable = false)
@@ -36,6 +41,7 @@ public class Attempt {
     private String quizTitle;
 
     /** Nombre de bonnes réponses / nombre de questions. */
+    // [EXPLICATION] score = nombre de bonnes réponses ; total = nombre de questions.
     private int score;
     private int total;
 
@@ -54,6 +60,7 @@ public class Attempt {
         this.quizTitle = quizTitle;
     }
 
+    // [EXPLICATION] Ajoute une réponse corrigée et met à jour le score.
     public void addAnswer(AttemptAnswer answer) {
         answer.attachTo(this);
         answers.add(answer);
@@ -62,6 +69,7 @@ public class Attempt {
     }
 
     /** Note sur 20, arrondie au dixième. */
+    // [EXPLICATION] Note sur 20, arrondie au dixième (ex. 7 bonnes sur 10 → 14.0).
     public double grade20() {
         return total == 0 ? 0 : Math.round(score * 200.0 / total) / 10.0;
     }

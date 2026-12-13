@@ -28,6 +28,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.Duration;
 import java.util.List;
 
+// [EXPLICATION] CONTRÔLEUR REST du profil : /api/users/... (JWT obligatoire).
+// Le paramètre « CurrentUser user » = l'utilisateur lu dans le JWT (rempli automatiquement par le module
+// common).
 @RestController
 public class UserController {
 
@@ -39,6 +42,7 @@ public class UserController {
         this.storage = storage;
     }
 
+    // [EXPLICATION] GET /api/users/me : mes informations (page Mon profil).
     @GetMapping("/api/users/me")
     public UserDto me(CurrentUser user) {
         return userService.get(user.id());
@@ -63,18 +67,21 @@ public class UserController {
         userService.deleteOwnAccount(user.id(), request.password());
     }
 
+    // [EXPLICATION] PUT /api/users/me/avatar : envoi d'une photo (multipart = envoi de fichier).
     @PutMapping(value = "/api/users/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public UserDto uploadAvatar(CurrentUser user, @RequestPart("file") MultipartFile file) {
         return userService.updateAvatar(user.id(), file);
     }
 
     /** Noms de plusieurs utilisateurs : /api/users?ids=4,5,6 (enseignant ou administrateur). */
+    // [EXPLICATION] GET /api/users?ids=4,5,6 : noms de plusieurs utilisateurs (enseignant ou admin).
     @GetMapping("/api/users")
     public List<UserDto> byIds(CurrentUser user, @RequestParam List<Long> ids) {
         return userService.byIds(user, ids);
     }
 
     /** Multimédia : sert les avatars (public, pour pouvoir être utilisé dans une balise img). */
+    // [EXPLICATION] GET /api/media/avatars/xxx.png : renvoie l'image (route publique pour les balises <img>).
     @GetMapping("/api/media/avatars/{file}")
     public ResponseEntity<Resource> avatar(@PathVariable String file) {
         return ResponseEntity.ok()

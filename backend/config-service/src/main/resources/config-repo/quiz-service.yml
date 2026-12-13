@@ -1,17 +1,22 @@
+# [EXPLICATION] Configuration de QUIZ-SERVICE : port HTTP 8083, base quizdb, GraphQL et serveur gRPC sur le
+# port 9093.
 server:
   port: 8083
 
 spring:
   datasource:
+    # [EXPLICATION] Base H2 de quiz-service : ~/.revisia/db/quizdb (tables quizzes, questions, choices).
     url: jdbc:h2:file:${revisia.data-dir}/db/quizdb
   servlet:
     multipart:
       max-file-size: 5MB
       max-request-size: 5MB
   graphql:
+    # [EXPLICATION] Page web pour tester GraphQL à la main.
     graphiql:
       # Interface de test GraphQL : http://localhost:8083/graphiql
       enabled: true
+  # [EXPLICATION] Serveur gRPC : attempt-service l'appelle sur le port 9093 pour obtenir les bonnes réponses.
   grpc:
     server:
       # Port gRPC (interne, appelé par attempt-service)

@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
  * Appels ENTRE services uniquement (course-service → quiz-service). Protégé par le secret interne
  * (en-tête X-Internal-Token, vérifié par ServiceSecurityFilter) et non routé par la gateway.
  */
+// [EXPLICATION] ROUTE INTERNE : course-service demande combien de quiz existent pour un cours (avant de le
+// supprimer).
 @RestController
 public class InternalQuizController {
 

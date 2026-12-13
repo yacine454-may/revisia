@@ -25,6 +25,9 @@ import java.util.Random;
  * Les ids sont donc stables : enseignants 1..3, étudiants 4..43 (utilisés par les seeds des autres services).
  * Mot de passe de tous les comptes de démo : {@value #DEMO_PASSWORD}. Étudiant de démo : etudiant@revisia.dev.
  */
+// [EXPLICATION] Données de DÉMO, créées une seule fois si la base est vide : 3 enseignants
+// (prof1..3@revisia.dev)
+// et 40 étudiants (dont etudiant@revisia.dev). Mot de passe de tous : revisia123.
 @Component
 @Order(5) // avant AdminSeeder : les comptes de démo gardent les ids 1 à 43
 public class UserSeeder implements ApplicationRunner {
@@ -48,8 +51,10 @@ public class UserSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        // [EXPLICATION] La base n'est pas vide : on ne refait rien.
         if (users.count() > 0) return;
 
+        // [EXPLICATION] Faker invente des noms français ; la graine 42 donne les mêmes noms à chaque fois.
         Faker faker = new Faker(Locale.FRENCH, new Random(42)); // graine fixe : mêmes données à chaque fois
         String hash = passwordEncoder.encode(DEMO_PASSWORD);    // hashé une fois (BCrypt est lent exprès)
 
@@ -68,6 +73,7 @@ public class UserSeeder implements ApplicationRunner {
                 TEACHERS, TEACHERS, STUDENTS, DEMO_PASSWORD);
     }
 
+    // [EXPLICATION] Crée un compte et son avatar (image avec les initiales).
     private void create(String email, String hash, String name, Role role) {
         AppUser user = users.save(new AppUser(email, hash, name, role));
         String initials = initials(name);

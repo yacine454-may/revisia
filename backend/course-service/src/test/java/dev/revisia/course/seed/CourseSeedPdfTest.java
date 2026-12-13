@@ -9,6 +9,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+// [EXPLICATION] TEST UNITAIRE : vérifie que les PDF de démo se relisent bien (avec les accents) et qu'un faux
+// PDF est refusé.
 class CourseSeedPdfTest {
 
     private final PdfTextExtractor extractor = new PdfTextExtractor();

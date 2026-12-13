@@ -27,6 +27,9 @@ import java.util.regex.Pattern;
  * - explication : texte générique diffusé mot par mot.
  * Lancement : --spring.profiles.active=mock
  */
+// [EXPLICATION] FAUX MODÈLE D'IA (plan B) : actif seulement avec le profil « mock » (start-all.ps1 -Mock).
+// Il ne contacte aucun serveur : il fabrique un quiz à partir des phrases du cours.
+// Utile pour une démo sans Internet ou sans clé d'API ; le reste de l'application ne voit pas la différence.
 @Component
 @Profile("mock")
 public class MockChatModel implements ChatModel {
@@ -41,12 +44,14 @@ public class MockChatModel implements ChatModel {
     private final ObjectMapper json = new ObjectMapper();
 
     @Override
+    // [EXPLICATION] Réponse en une fois : un quiz en JSON (si on demande un quiz) ou une explication.
     public ChatResponse call(Prompt prompt) {
         String text = prompt.getContents();
         return response(text.contains("Génère un quiz") ? quizJson(text) : explanation(text));
     }
 
     @Override
+    // [EXPLICATION] Réponse en streaming : l'explication est envoyée mot par mot (40 ms entre chaque).
     public Flux<ChatResponse> stream(Prompt prompt) {
         String[] words = explanation(prompt.getContents()).split("(?<= )");
         return Flux.fromArray(words).delayElements(Duration.ofMillis(40)).map(this::response);
